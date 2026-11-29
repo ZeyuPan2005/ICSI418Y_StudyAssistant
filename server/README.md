@@ -46,3 +46,22 @@ npm test
 
 Current tests exercise the typed AI client and protected materials boundary with a stubbed
 private service. They do not prove Atlas, production auth or live model behavior.
+
+## Backend A development slice
+
+The Express app now includes an in-process development User/Course/Membership/Session
+repository and the public Auth, Course and Deadline routes. Fictional accounts are available
+only for local development: `student@example.test` / `student-pass` and
+`teacher@example.test` / `teacher-pass`. Change or replace these before any shared deployment.
+
+The session identifier is server-side and carried in an HttpOnly cookie. State-changing
+requests require the session-bound `X-CSRF-Token` and an allowed Origin. Students receive only
+their assigned courses and cannot create, update or delete deadlines. Teachers may manage
+assigned offerings, including past dates; Student views filter past dates and derive Upcoming
+for today through day +7. Course timezones are configured per offering.
+
+This development repository is process-local and is not Atlas persistence. Replace the
+repositories with the Database team's approved interfaces before claiming restart durability,
+production account provisioning or full US-05/US-06 acceptance. Authentication middleware is
+exposed to the existing Materials routes through the app factory; no public role-escalation
+or enrollment route exists.

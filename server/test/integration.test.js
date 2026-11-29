@@ -32,3 +32,16 @@ test('quiz generation validates ten candidates and exposes no answer keys in pre
   const generated = await fetch(`http://127.0.0.1:${port}/api/courses/c1/materials/${material.materialId}/quizzes`, { method: 'POST' }); const body = await generated.json();
   assert.equal(generated.status, 201); assert.equal(body.data.items.length, 10); assert.equal('correctOptionId' in body.data.items[0], false); server.close();
 });
+
+async function sessionFor(base, email, password) {
+  const csrfResponse = await fetch(`${base}/api/auth/csrf`); const csrf = (await csrfResponse.json()).data.csrfToken; const cookie = csrfResponse.headers.getSetCookie?.()[0]?.split(';')[0] || csrfResponse.headers.get('set-cookie')?.split(';')[0];
+  const login = await fetch(`${base}/api/auth/login`, { method:'POST', headers:{'content-type':'application/json','X-CSRF-Token':csrf, Cookie:cookie}, body:JSON.stringify({ email, password }) }); const body=await login.json(); const loginCookie=login.headers.getSetCookie?.()[0]?.split(';')[0] || cookie; return { cookie:loginCookie, csrf:body.data.csrfToken };
+}
+test('Backend A sessions, membership filtering, Teacher deadlines and Student denial', async () => {
+  const app = createApp({ aiClient: { convertMaterial: async () => ({ data: {} }) } }); const server=app.listen(0,'127.0.0.1'); await once(server,'listening'); const base=`http://127.0.0.1:${server.address().port}`;
+  const student=await sessionFor(base,'student@example.test','student-pass'); const courses=await fetch(`${base}/api/courses`,{headers:{Cookie:student.cookie}}); const courseBody=await courses.json(); assert.equal(courses.status,200); assert.deepEqual(courseBody.data.items.map(x=>x.courseId),['c1']);
+  const denied=await fetch(`${base}/api/courses/c1/deadlines`,{method:'POST',headers:{'content-type':'application/json',Cookie:student.cookie,'X-CSRF-Token':student.csrf},body:JSON.stringify({title:'X',type:'Homework',dueDate:'2026-11-29'})}); assert.equal(denied.status,403);
+  const teacher=await sessionFor(base,'teacher@example.test','teacher-pass'); const created=await fetch(`${base}/api/courses/c1/deadlines`,{method:'POST',headers:{'content-type':'application/json',Cookie:teacher.cookie,'X-CSRF-Token':teacher.csrf},body:JSON.stringify({title:'Milestone',type:'Homework',dueDate:'2099-01-01'})}); assert.equal(created.status,201); const deadline=(await created.json()).data;
+  const list=await fetch(`${base}/api/courses/c1/deadlines`,{headers:{Cookie:student.cookie}}); const listBody=await list.json(); assert.equal(list.status,200); assert.equal(listBody.data.items[0].upcoming,false);
+  const bad=await fetch(`${base}/api/courses/c1/deadlines/${deadline.deadlineId}`,{method:'PATCH',headers:{'content-type':'application/json',Cookie:student.cookie,'X-CSRF-Token':student.csrf},body:JSON.stringify({title:'forged'})}); assert.equal(bad.status,403); server.close();
+});

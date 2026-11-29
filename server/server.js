@@ -3,14 +3,18 @@ const cors = require('cors');
 const { createAIClient } = require('./ai-client');
 const { createMaterialRepository } = require('./material-repository');
 const { createMaterialsRouter } = require('./materials-router');
+const { createBackendA } = require('./backend-a');
 
-function createApp({ aiClient = createAIClient(), repository = createMaterialRepository(), principalResolver, topicsForCourse } = {}) {
+function createApp({ aiClient = createAIClient(), repository = createMaterialRepository(), principalResolver, topicsForCourse, backendA = createBackendA() } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const allowedOrigin = process.env.PUBLIC_ORIGIN || 'http://localhost:5173';
   app.use(cors({ origin: allowedOrigin, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Upload-Operation-Id', 'Generation-Operation-Id'] }));
   app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' }));
   app.locals.principalResolver = principalResolver;
+  app.use(require('cookie-parser')());
+  app.use(backendA.sessionMiddleware);
+  app.use('/api', backendA.router);
   app.locals.repository = repository;
   app.locals.aiClient = aiClient;
   app.get('/internal/health', (_req, res) => res.json({ status: 'ok', database: process.env.MONGO_URI ? 'unverified' : 'not-configured', ai: 'private-service-configured' }));
