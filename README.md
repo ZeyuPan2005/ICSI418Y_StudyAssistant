@@ -16,7 +16,7 @@ ICSI 418Y Software Engineering team project. Study Assistant supports lecture ma
 | Path | Purpose |
 | --- | --- |
 | [client/](client/) | Runnable React/Vite Demo; future real API client |
-| [server/](server/README.md) | Planned Node/Express application, currently a placeholder |
+| [server/](server/README.md) | Node/Express integration server with Auth/Course/Deadline and Materials boundaries |
 | [docs/](docs/README.md) | Role-first onboarding, HTTP/AI/persistence contracts, requirements and design references |
 | [legacy/](legacy/README.md) | Historical AutoNote experiments; **not** the approved Python AI service |
 | [.gitignore](.gitignore) | Ignore environment files and generated artifacts |

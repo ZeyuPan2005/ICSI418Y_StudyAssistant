@@ -25,6 +25,7 @@ venv/
 .mypy_cache/
 .ruff_cache/
 .spyproject/
+test_conversion.py
 
 # Confirmed AutoNote local inputs and generated outputs (relative to its cwd)
 /legacy/AutoNote/files/*.txt

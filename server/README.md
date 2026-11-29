@@ -1,11 +1,75 @@
-# Server (planned)
+# Backend integration development
 
-**Selected integration:** Future Express public app server calls a separate private Python HTTP AI service for Conversion, Quiz Generation and Feedback. Express validates output and persists through Atlas repositories. No Python/Express implementation exists yet. Read [AI contract](../docs/backend/ai/AI_MODEL_CONTRACT.md), [wire protocol](../docs/backend/ai/PYTHON_HTTP_PROTOCOL.md) and [team roles](../docs/team/TEAM_ASSIGNMENTS.md).
+This directory contains the current Backend B integration slice. The server exposes a
+browser-facing Express shell and a protected Materials route. It stores file bytes under a
+server-owned directory and calls the private Python service through `server/ai-client.js`.
 
-This directory is reserved for the Phase 1 Node.js/Express modular-monolith backend.
+## Local setup
 
-**No backend application has been implemented yet.** IMP-01A will establish the validated configuration and local foundation after the required technical gates are reviewed. Subsequent units will implement authentication, course access, materials, quizzes, attempts, results, practice and deadlines.
+From `server/`:
 
-Do not add placeholder endpoints or claim Atlas/session integration is working before the relevant IMP has been implemented and tested.
+```sh
+npm ci
+$env:AI_INTERNAL_BASE_URL = 'http://127.0.0.1:8001'
+$env:AI_INTERNAL_SERVICE_KEY = 'development-only-change-me'
+$env:PUBLIC_ORIGIN = 'http://localhost:5173'
+node server.js
+```
 
-See [AD-04 Implementation Plan](../docs/design/IMPLEMENTATION_PLAN.md) and [AD-03 API Contract](../docs/design/API_CONTRACT.md).
+From the repository root, the Python service requires its own environment and dependencies:
+
+```sh
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r ai/req.txt
+$env:AI_INTERNAL_SERVICE_KEY = 'development-only-change-me'
+# Set OPENAI_API_KEY only for an explicitly authorized live smoke test.
+python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001
+```
+
+Python is private and must not be proxied to the browser. Automated tests should use a stub
+HTTP service and mocked processors/model responses; they must never require a paid model key.
+`AI_INTERNAL_SERVICE_KEY` is injected into both processes and never sent to React.
+
+The Materials routes use the Backend A session and course-membership middleware. Tests may
+inject a fictional principal through the app factory; this is a test seam only. When `MONGO_URI`
+is set, startup connects to MongoDB, creates indexes, seeds fictional development records, and
+injects the persistent repositories. Startup fails closed if Atlas mode is selected without that
+repository connection. File bytes remain under `MATERIAL_STORAGE_ROOT` (a protected server path).
+
+## Checks
+
+```sh
+npm test
+```
+
+Current tests exercise the typed AI client and protected materials boundary with a stubbed
+private service. They do not prove Atlas, production auth or live model behavior.
+
+## Backend A development slice
+
+The Express app now includes an in-process development User/Course/Membership/Session
+repository and the public Auth, Course and Deadline routes. Fictional accounts are available
+only for local development: `student@example.test` / `student-pass` and
+`teacher@example.test` / `teacher-pass`. Change or replace these before any shared deployment.
+
+The session identifier is server-side and carried in an HttpOnly cookie. State-changing
+requests require the session-bound `X-CSRF-Token` and an allowed Origin. Students receive only
+their assigned courses and cannot create, update or delete deadlines. Teachers may manage
+assigned offerings, including past dates; Student views filter past dates and derive Upcoming
+for today through day +7. Course timezones are configured per offering.
+
+The in-memory mode is for local tests only. Authentication middleware is exposed to Materials
+through the app factory; no public role-escalation or enrollment route exists.
+
+## Database repository handoff
+
+`database/mongo-repositories.js` provides the async MongoDB boundary for Users, Courses,
+CourseMemberships, Topics, Materials, ConvertedContent, Quiz snapshots, Attempts, Results and
+Deadlines. It defines unique indexes and conditional writes, including one Attempt per Quiz and
+one Result per submitted Attempt. `memory-repositories.js` supports tests without Atlas.
+
+Set `MONGO_URI` and `MONGO_DB_NAME` only for an authorized nonproduction smoke test; no
+credentials belong in source. Atlas startup does not seed arbitrary databases. Set
+`SEED_DEVELOPMENT_DATA=true` only for a dedicated fictional-data development database. Atlas
+verification is separate from the automated memory tests.
