@@ -8,8 +8,10 @@ def extractPPTX(fileBytes):
         slideText = []
         for shape in slide.shapes:
             if shape.has_text_frame:
-                slideText.append(shape.text)
-            text = "\n".join(slideText)
+                value = shape.text.strip()
+                if value:
+                    slideText.append(value)
+        text = "\n".join(slideText)
         if text.strip():
             slides.append({
                 "source": f"slide_{slideNumber+1}",

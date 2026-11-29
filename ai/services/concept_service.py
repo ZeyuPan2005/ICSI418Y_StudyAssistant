@@ -1,12 +1,25 @@
 import json
+import os
 from openai import AsyncOpenAI
-from schemas.conversion_schema import ConversionResponse
+try:
+    from ai.schemas.conversion_schema import ConversionResponse
+except ModuleNotFoundError:
+    from schemas.conversion_schema import ConversionResponse
 
-client = AsyncOpenAI()
+client = None
+
+def _client():
+    global client
+    if client is None:
+        key = os.getenv("OPENAI_API_KEY")
+        if not key:
+            raise RuntimeError("AI provider is not configured")
+        client = AsyncOpenAI(api_key=key, timeout=float(os.getenv("OPENAI_TIMEOUT_SECONDS", "30")), max_retries=0)
+    return client
 
 async def extractConcepts(extractedContent):
     content = json.dumps(extractedContent)
-    response = await client.chat.completions.create(
+    response = await _client().chat.completions.create(
         model = "gpt-4o-mini",
         messages = [{
             "role": "system",
@@ -28,7 +41,7 @@ async def extractConcepts(extractedContent):
                 ],
                 "warnings": []
             }
-            
+
             When converting, please:
             - Preserve the educational meaning of the information, you can condense the information but retain the inherent value of the information
             - Organize related information into logical sections
@@ -49,9 +62,10 @@ async def extractConcepts(extractedContent):
         }
     )
 
-    result = json.loads(
-        response.choices[0].message.content
-    )
+    raw = response.choices[0].message.content if response.choices else ""
+    if not raw:
+        raise ValueError("AI provider returned empty content")
+    result = json.loads(raw)
 
     validated = ConversionResponse.model_validate(result)
     return validated.model_dump()

@@ -1,16 +1,26 @@
 import json
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
-from services.conversion_service import convertMaterial
+import os
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
+try:
+    from ai.services.conversion_service import convertMaterial
+    from ai.services.quiz_service import generateQuiz
+except ModuleNotFoundError:
+    from services.conversion_service import convertMaterial
+    from services.quiz_service import generateQuiz
 import logging
+import uuid
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/internal/v1")
+MAX_FILE_BYTES = int(os.getenv("AI_MAX_FILE_BYTES", str(25 * 1024 * 1024)))
 
 @router.post("/convert")
 async def convert(
+    request: Request,
     file: UploadFile = File(...),
     metadata: str = Form(...)
     ):
+    request_id = request.headers.get("X-Request-Id") or str(uuid.uuid4())
     try:
         metadata_data = json.loads(metadata)
     except json.JSONDecodeError:
@@ -26,7 +36,14 @@ async def convert(
             detail="Invalid Material ID"
         )
 
-    fileBytes = await file.read();
+    chunks = []
+    total = 0
+    while chunk := await file.read(1024 * 1024):
+        total += len(chunk)
+        if total > MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail="File exceeds the maximum supported size.")
+        chunks.append(chunk)
+    fileBytes = b"".join(chunks)
     if not fileBytes:
         raise HTTPException(
             status_code=400,
@@ -44,16 +61,33 @@ async def convert(
             "data" : {
                 "materialId": materialID,
                 **convertedContent
-            }
+            },
+            "requestId": request_id
         }
     except ValueError as error:
         raise HTTPException(
             status_code=422,
-            detail=str(error)
+            detail="Material content could not be converted."
         )
     except Exception:
         logger.exception("Material conversion failed")
         raise HTTPException(
             status_code=500,
-            detail="Material Conversion Failed"
+            detail="Material conversion is unavailable."
         )
+
+
+@router.post("/generate-quiz")
+async def generate_quiz(payload: dict, request: Request):
+    request_id = request.headers.get("X-Request-Id") or str(uuid.uuid4())
+    try:
+        content = payload.get("content")
+        if not isinstance(content, dict) or not content.get("plainText") or not content.get("sections"):
+            raise ValueError("usable converted content is required")
+        result = await generateQuiz(payload)
+        return {"data": result, "requestId": request_id}
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Quiz generation returned invalid content.")
+    except Exception:
+        logger.exception("Quiz generation failed")
+        raise HTTPException(status_code=503, detail="Quiz generation is unavailable.")
