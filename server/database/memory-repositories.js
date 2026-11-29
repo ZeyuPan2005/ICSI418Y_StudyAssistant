@@ -25,7 +25,7 @@ function createMemoryRepositories(seed = {}) {
     async setMaterialConversionState(id, expected, update) { const value = materials.get(id); if (!value || value.conversionStatus !== expected) return null; Object.assign(value, update, { updatedAt: new Date().toISOString() }); return value; },
     async storeConvertedContent(x) { converted.set(x.materialId, { ...x }); return converted.get(x.materialId); },
     async getConvertedContent(id) { return converted.get(id) || null; },
-    async createQuizSnapshot(x) { quizzes.set(x.id, { ...x }); return quizzes.get(x.id); },
+    async createQuizSnapshot(x) { if (quizzes.has(x.id) || [...quizzes.values()].some(existing => existing.studentId === x.studentId && existing.generationOperationId && existing.generationOperationId === x.generationOperationId)) throw Object.assign(new Error('duplicate quiz operation'), { code: 11000 }); quizzes.set(x.id, { ...x }); return quizzes.get(x.id); },
     async getQuiz(id) { return quizzes.get(id) || null; },
     async listQuizzes(studentId) { return [...quizzes.values()].filter(x => x.studentId === studentId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); },
     async findQuizForOperation(studentId, op, courseId, materialId) { return [...quizzes.values()].find(x => x.studentId === studentId && x.generationOperationId === op && (!courseId || x.courseId === courseId) && (!materialId || x.materialId === materialId)) || null; },
