@@ -31,12 +31,11 @@ Python is private and must not be proxied to the browser. Automated tests should
 HTTP service and mocked processors/model responses; they must never require a paid model key.
 `AI_INTERNAL_SERVICE_KEY` is injected into both processes and never sent to React.
 
-The current Materials slice requires an authenticated principal to be supplied by the future
-Backend A middleware. Without that middleware, public upload is rejected with 401. Tests may
-inject a fictional principal through the app factory; this is not a production authentication
-bypass. Atlas persistence is not yet connected in this slice; the default repository is a
-process-local test/development adapter and must be replaced by the Database team's approved
-repository before claiming restart persistence or US-01 completion.
+The Materials routes use the Backend A session and course-membership middleware. Tests may
+inject a fictional principal through the app factory; this is a test seam only. When `MONGO_URI`
+is set, startup connects to MongoDB, creates indexes, seeds fictional development records, and
+injects the persistent repositories. Startup fails closed if Atlas mode is selected without that
+repository connection. File bytes remain under `MATERIAL_STORAGE_ROOT` (a protected server path).
 
 ## Checks
 
@@ -60,11 +59,8 @@ their assigned courses and cannot create, update or delete deadlines. Teachers m
 assigned offerings, including past dates; Student views filter past dates and derive Upcoming
 for today through day +7. Course timezones are configured per offering.
 
-This development repository is process-local and is not Atlas persistence. Replace the
-repositories with the Database team's approved interfaces before claiming restart durability,
-production account provisioning or full US-05/US-06 acceptance. Authentication middleware is
-exposed to the existing Materials routes through the app factory; no public role-escalation
-or enrollment route exists.
+The in-memory mode is for local tests only. Authentication middleware is exposed to Materials
+through the app factory; no public role-escalation or enrollment route exists.
 
 ## Database repository handoff
 
@@ -73,6 +69,5 @@ CourseMemberships, Topics, Materials, ConvertedContent, Quiz snapshots, Attempts
 Deadlines. It defines unique indexes and conditional writes, including one Attempt per Quiz and
 one Result per submitted Attempt. `memory-repositories.js` supports tests without Atlas.
 
-The current HTTP adapters remain process-local until the Database and domain owners complete
-the injection switch. Set `MONGO_URI` and `MONGO_DB_NAME` only for an authorized nonproduction
-smoke test; no credentials belong in source.
+Set `MONGO_URI` and `MONGO_DB_NAME` only for an authorized nonproduction smoke test; no
+credentials belong in source. Atlas verification is separate from the automated memory tests.
