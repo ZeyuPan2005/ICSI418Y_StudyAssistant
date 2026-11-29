@@ -38,7 +38,7 @@ function createApp({ aiClient = createAIClient(), repository = null, materialSto
 
 async function startProduction() {
   let connection; let repositories;
-  if (process.env.MONGO_URI) { connection = await connectMongo(); await ensureIndexes(connection.db); repositories = createMongoRepositories(connection.db); await seedRepositories(repositories, seedData()); }
+  if (process.env.MONGO_URI) { connection = await connectMongo(); await ensureIndexes(connection.db); repositories = createMongoRepositories(connection.db); if (process.env.SEED_DEVELOPMENT_DATA === 'true') await seedRepositories(repositories, seedData()); }
   const app = createApp({ repositories }); const port = Number(process.env.PORT || 9000); const server = app.listen(port, '127.0.0.1', () => console.log(`Express listening on 127.0.0.1:${port}`));
   const shutdown = signal => server.close(async error => { if (connection) await connection.close(); if (error) { console.error('Shutdown failed'); process.exitCode = 1; } else console.log(`Stopped after ${signal}`); }); process.once('SIGINT', () => shutdown('SIGINT')); process.once('SIGTERM', () => shutdown('SIGTERM'));
 }

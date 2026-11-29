@@ -70,4 +70,6 @@ Deadlines. It defines unique indexes and conditional writes, including one Attem
 one Result per submitted Attempt. `memory-repositories.js` supports tests without Atlas.
 
 Set `MONGO_URI` and `MONGO_DB_NAME` only for an authorized nonproduction smoke test; no
-credentials belong in source. Atlas verification is separate from the automated memory tests.
+credentials belong in source. Atlas startup does not seed arbitrary databases. Set
+`SEED_DEVELOPMENT_DATA=true` only for a dedicated fictional-data development database. Atlas
+verification is separate from the automated memory tests.

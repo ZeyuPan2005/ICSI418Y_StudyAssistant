@@ -28,7 +28,7 @@ function createMaterialRepository({ root = process.env.MATERIAL_STORAGE_ROOT || 
     const material = { materialId, courseId, uploaderId, filename: safeFilename(file.originalname), format: path.extname(file.originalname).slice(1).toUpperCase(), byteSize: file.buffer.length, topicIds: [...new Set(topicIds)], storageKey, filePath, storageState: 'stored', conversionStatus: 'notStarted', operationId, createdAt: new Date().toISOString() };
     materials.set(materialId, material); return material;
   }
-  return { materials, quizzes, put, get: id => materials.get(id), list: courseId => [...materials.values()].filter(x => x.courseId === courseId), async readFile(material) { return fs.readFile(material.filePath); }, createQuiz(quiz) { quizzes.set(quiz.quizId || quiz.id, quiz); return quiz; }, findQuizForOperation: async (studentId, operationId) => [...quizzes.values()].find(x => x.studentId === studentId && x.generationOperationId === operationId) || null };
+  return { materials, quizzes, put, get: id => materials.get(id), list: courseId => [...materials.values()].filter(x => x.courseId === courseId), async readFile(material) { return fs.readFile(material.filePath); }, createQuiz(quiz) { quizzes.set(quiz.quizId || quiz.id, quiz); return quiz; }, findQuizForOperation: async (studentId, operationId, courseId, materialId) => [...quizzes.values()].find(x => x.studentId === studentId && x.generationOperationId === operationId && (!courseId || x.courseId === courseId) && (!materialId || x.materialId === materialId)) || null };
 }
 
 module.exports = { createMaterialRepository, validateUpload, formats };

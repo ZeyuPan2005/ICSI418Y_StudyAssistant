@@ -22,7 +22,7 @@ function createPersistentMaterialRepository({ repositories, root = process.env.M
     async setConversionState(id, expected, update) { return hydrate(await repositories.setMaterialConversionState(id, expected, update)); },
     async storeConvertedContent(content) { await repositories.storeConvertedContent(content); return hydrate(await repositories.getMaterial(content.materialId)); },
     async createQuiz(quiz) { return repositories.createQuizSnapshot(quiz); },
-    async findQuizForOperation(studentId, operationId) { return repositories.findQuizForOperation(studentId, operationId); },
+    async findQuizForOperation(studentId, operationId, courseId, materialId) { return repositories.findQuizForOperation(studentId, operationId, courseId, materialId); },
     async getSafeQuiz(id, studentId) { return repositories.getSafeQuiz(id, studentId); },
     validateUpload,
   };
