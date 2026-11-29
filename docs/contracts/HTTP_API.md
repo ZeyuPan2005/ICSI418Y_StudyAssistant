@@ -2,7 +2,7 @@
 
 **Two separate HTTP boundaries:** This file documents **React → Express** only. Express calls a **private Python AI HTTP service** using the [internal wire protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md); Python is not a browser API. All Python outputs return to Express for validation and persistence.
 
-**Status:** PROPOSED v0.2 for all-five team freeze; routes are **not implemented**. **Scope:** US-01/02/03/05/06. This is the short **implementation-facing** subset of [AD-03 full Phase 1 API](../design/API_CONTRACT.md); it is not an automatic override of AD-03. Confirm any differences in a reviewed decision record before coding.
+**Status:** PROPOSED v0.2 for all-five team freeze; Backend C's US-03 lifecycle routes are implemented in the current Express branch, while the remaining contract details remain subject to team freeze. **Scope:** US-01/02/03/05/06. This is the short **implementation-facing** subset of [AD-03 full Phase 1 API](../design/API_CONTRACT.md); it is not an automatic override of AD-03. Confirm any differences in a reviewed decision record before coding.
 
 ## Common conventions to approve
 

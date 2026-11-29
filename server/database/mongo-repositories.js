@@ -51,19 +51,22 @@ function createMongoRepositories(db) {
     async storeConvertedContent(content) { await c('convertedContents').replaceOne({ materialId: content.materialId }, content, { upsert: true }); return content; },
     async getConvertedContent(materialId) { return c('convertedContents').findOne({ materialId }); },
     async createQuizSnapshot(quiz) { await c('quizzes').insertOne(quiz); return quiz; },
+    async getQuiz(id) { return c('quizzes').findOne({ id }); },
+    async listQuizzes(studentId) { return c('quizzes').find({ studentId }).sort({ createdAt: -1 }).toArray(); },
     async findQuizForOperation(studentId, operationId, courseId, materialId) { return c('quizzes').findOne({ studentId, generationOperationId: operationId, ...(courseId ? { courseId } : {}), ...(materialId ? { materialId } : {}) }); },
     async getSafeQuiz(quizId, studentId) { const quiz = await c('quizzes').findOne({ id: quizId, studentId }); if (!quiz) return null; return { ...quiz, items: quiz.items.map(({ correctOptionId, explanation, ...safe }) => safe) }; },
     async getOrCreateAttempt(quizId, studentId) { const result = await c('attempts').findOneAndUpdate({ quizId, studentId }, { $setOnInsert: { id: `attempt-${crypto.randomUUID()}`, quizId, studentId, state: 'draft', revision: 0, answers: {}, createdAt: new Date().toISOString() } }, { upsert: true, returnDocument: 'after' }); return after(result); },
     async replaceDraftAnswers(attemptId, expectedRevision, answers) { const result = await c('attempts').findOneAndUpdate({ id: attemptId, state: 'draft', revision: expectedRevision }, { $set: { answers, revision: expectedRevision + 1, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }); return after(result); },
     async getAttempt(attemptId) { return c('attempts').findOne({ id: attemptId }); },
     async getResultByAttempt(attemptId) { return c('results').findOne({ attemptId }); },
+    async getResultById(resultId) { return c('results').findOne({ id: resultId }); },
     async finalizeAttemptOnce({ attemptId, studentId, expectedRevision, answers, result }) {
       const client = db._studyAssistantClient;
       if (!client) throw new Error('Mongo repositories require a connected MongoClient for finalization.');
       const session = client.startSession();
       let output;
       try { await session.withTransaction(async () => {
-        const updated = after(await c('attempts').findOneAndUpdate({ id: attemptId, studentId, state: 'draft', revision: expectedRevision }, { $set: { state: 'submitted', answers, submittedAt: result.submittedAt, revision: expectedRevision + 1 } }, { session, returnDocument: 'after' }));
+        const updated = after(await c('attempts').findOneAndUpdate({ id: attemptId, studentId, state: 'draft', revision: expectedRevision }, { $set: { state: 'submitted', answers, resultId: result.id, submittedAt: result.submittedAt, revision: expectedRevision + 1 } }, { session, returnDocument: 'after' }));
         if (!updated) throw Object.assign(new Error('Attempt revision conflict or already submitted.'), { code: 'ATTEMPT_CONFLICT' });
         await c('results').insertOne(result, { session }); output = result;
       }); } catch (error) {

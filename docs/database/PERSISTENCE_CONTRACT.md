@@ -21,6 +21,7 @@
 - `findAssignedCourses(userId)`, `findCourseMembership(userId,courseId)`; `listDeadlines(courseId,actor)`, `saveDeadline(...)`.
 - `createMaterialAndFileReference(metadata, operationId)`, `setMaterialConversionState(materialId, expectedState, conversion)`, `getAuthorizedMaterial(...)`.
 - `createQuizSnapshot(ownerId,materialId,questions,operationId)`; `findQuizForOperation(...)`.
+- Backend C read projections use `getQuiz(quizId)`, `listQuizzes(studentId)` and `getResultById(resultId)`; the service strips private fields before returning browser DTOs.
 - `getOrCreateAttempt(quizId,ownerId)`, `replaceDraftAnswers(attemptId,expectedRevision,answers)`, `finalizeAttemptOnce(attemptId,expectedRevision,allAnswers,resultData)`, `getResultByAttempt(...)`.
 - `storeOrUpdateAIExplanation(resultId, feedbackStatus, version, explanation)` — optional separate record; **never mutate final grade/answers**.
 

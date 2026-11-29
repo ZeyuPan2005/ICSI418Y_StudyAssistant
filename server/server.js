@@ -5,6 +5,8 @@ const { createAIClient } = require('./ai-client');
 const { createMaterialRepository } = require('./material-repository');
 const { createPersistentMaterialRepository } = require('./database/material-adapter');
 const { createMaterialsRouter } = require('./materials-router');
+const { createQuizRouter } = require('./quiz-router');
+const { createQuizService } = require('./quiz-service');
 const { createBackendA, defaultCourses, defaultMemberships, defaultAccounts } = require('./backend-a');
 const { createMemoryRepositories } = require('./database/memory-repositories');
 const { seedData, seedRepositories } = require('./database/seed');
@@ -22,17 +24,19 @@ function createApp({ aiClient = createAIClient(), repository = null, materialSto
   const repoBundle = repositories || defaultRepositories();
   const materialRepository = repository || (repositories ? createPersistentMaterialRepository({ repositories, root: materialStorageRoot }) : createMaterialRepository());
   const auth = backendA || createBackendA({ repositories: repoBundle });
+  const quizService = createQuizService({ repositories: repoBundle, aiClient });
   const app = express(); app.disable('x-powered-by');
   const allowedOrigin = process.env.PUBLIC_ORIGIN || 'http://localhost:5173';
   app.use(cors({ origin: allowedOrigin, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Upload-Operation-Id', 'Generation-Operation-Id'] }));
   app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' })); app.locals.principalResolver = principalResolver; app.use(cookieParser()); app.use(auth.sessionMiddleware);
   app.use((req, res, next) => { if (!req.user && principalResolver) return next(); return auth.csrfMiddleware(req, res, next); });
   app.use('/api', auth.router);
+  app.use('/api', createQuizRouter({ service: quizService }));
   app.locals.repository = materialRepository; app.locals.repositories = repoBundle; app.locals.aiClient = aiClient;
   app.get('/internal/health', (_req, res) => res.json({ status: 'ok', database: repositories ? 'connected' : process.env.MONGO_URI ? 'unavailable' : 'memory', ai: 'private-service-configured' }));
   app.get('/', (_req, res) => res.json({ message: 'Server is running', phase: 'backend-integration' }));
   app.use('/api/courses/:courseId/materials', createMaterialsRouter({ repository: materialRepository, aiClient, authorizeCourse: (principal, courseId) => Boolean(principal?.courses?.includes(courseId) || principal?.role === 'Teacher' && principal?.teaches?.includes(courseId)), topicsForCourse: topicsForCourse || (courseId => repoBundle.listTopics(courseId)) }));
-  app.use((error, _req, res, _next) => { if (error?.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: { code: 'FILE_TOO_LARGE', message: 'File exceeds the maximum supported size.' } }); const status = Number(error?.status) >= 400 ? error.status : 500; const code = error?.code || 'INTERNAL_ERROR'; res.status(status).json({ error: { code, message: status >= 500 ? 'The request could not be completed.' : error.message } }); });
+  app.use((error, _req, res, _next) => { if (error?.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: { code: 'FILE_TOO_LARGE', message: 'File exceeds the maximum supported size.' } }); const status = Number(error?.status) >= 400 ? error.status : 500; const code = error?.code || 'INTERNAL_ERROR'; const body = { error: { code, message: status >= 500 ? 'The request could not be completed.' : error.message } }; if (error?.details) body.error.details = error.details; res.status(status).json(body); });
   return app;
 }
 
