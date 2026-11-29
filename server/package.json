@@ -4,7 +4,7 @@
   "description": "This directory is reserved for the Phase 1 Node.js/Express modular-monolith backend.",
   "main": "server.js",
   "scripts": {
-    "test": "node --test test/integration.test.js"
+    "test": "node --test test/integration.test.js test/database.test.js"
   },
   "keywords": [],
   "type": "commonjs",

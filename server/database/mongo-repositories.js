@@ -1,0 +1,74 @@
+const { MongoClient } = require('mongodb');
+
+const COLLECTIONS = ['users','courses','courseMemberships','topics','lectureMaterials','convertedContents','questions','quizzes','attempts','results','deadlines'];
+
+async function connectMongo({ uri = process.env.MONGO_URI, dbName = process.env.MONGO_DB_NAME || 'study_assistant' } = {}) {
+  if (!uri) throw new Error('MONGO_URI is required for MongoDB repositories.');
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS || 5000), maxPoolSize: Number(process.env.MONGO_MAX_POOL_SIZE || 10) });
+  await client.connect();
+  const db = client.db(dbName); db._studyAssistantClient = client;
+  return { client, db, close: () => client.close() };
+}
+
+async function ensureIndexes(db) {
+  await Promise.all([
+    db.collection('users').createIndex({ normalizedEmail: 1 }, { unique: true }),
+    db.collection('courses').createIndex({ code: 1, academicYear: 1, term: 1, section: 1 }, { unique: true }),
+    db.collection('courseMemberships').createIndex({ userId: 1, courseId: 1 }, { unique: true }),
+    db.collection('topics').createIndex({ courseId: 1, normalizedName: 1 }, { unique: true }),
+    db.collection('lectureMaterials').createIndex({ courseId: 1, createdAt: -1 }),
+    db.collection('lectureMaterials').createIndex({ uploaderId: 1, courseId: 1, operationId: 1 }, { unique: true }),
+    db.collection('convertedContents').createIndex({ materialId: 1 }, { unique: true }),
+    db.collection('quizzes').createIndex({ studentId: 1, courseId: 1, createdAt: -1 }),
+    db.collection('quizzes').createIndex({ studentId: 1, generationOperationId: 1 }, { unique: true, sparse: true }),
+    db.collection('attempts').createIndex({ quizId: 1 }, { unique: true }),
+    db.collection('results').createIndex({ attemptId: 1 }, { unique: true }),
+    db.collection('results').createIndex({ studentId: 1, courseId: 1, submittedAt: -1 }),
+    db.collection('deadlines').createIndex({ courseId: 1, dueDate: 1 }),
+  ]);
+}
+
+function createMongoRepositories(db) {
+  const unwrap = result => result && Object.prototype.hasOwnProperty.call(result, 'value') ? result.value : result;
+  const c = name => db.collection(name);
+  return {
+    async findUserByEmail(email) { return c('users').findOne({ normalizedEmail: email.trim().toLowerCase(), accountState: { $ne: 'disabled' } }); },
+    async findUserById(userId) { return c('users').findOne({ id: userId }); },
+    async createUser(user) { await c('users').insertOne(user); return user; },
+    async findAssignedCourses(userId) { const memberships = await c('courseMemberships').find({ userId, state: 'active' }).toArray(); return c('courses').find({ id: { $in: memberships.map(x => x.courseId) }, state: { $ne: 'archived' } }).toArray(); },
+    async findCourseMembership(userId, courseId) { return c('courseMemberships').findOne({ userId, courseId, state: 'active' }); },
+    async findCourse(courseId) { return c('courses').findOne({ id: courseId, state: { $ne: 'archived' } }); },
+    async listTopics(courseId) { return c('topics').find({ courseId, state: 'active' }).sort({ normalizedName: 1 }).toArray(); },
+    async createMaterialAndFileReference(material) { await c('lectureMaterials').insertOne(material); return material; },
+    async getMaterial(materialId) { return c('lectureMaterials').findOne({ id: materialId }); },
+    async listMaterials(courseId) { return c('lectureMaterials').find({ courseId }).sort({ createdAt: -1 }).toArray(); },
+    async setMaterialConversionState(materialId, expectedState, update) { const result = await c('lectureMaterials').findOneAndUpdate({ id: materialId, conversionStatus: expectedState }, { $set: { ...update, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }); return unwrap(result) || null; },
+    async storeConvertedContent(content) { await c('convertedContents').replaceOne({ materialId: content.materialId }, content, { upsert: true }); return content; },
+    async getConvertedContent(materialId) { return c('convertedContents').findOne({ materialId }); },
+    async createQuizSnapshot(quiz) { await c('quizzes').insertOne(quiz); return quiz; },
+    async findQuizForOperation(studentId, operationId) { return c('quizzes').findOne({ studentId, generationOperationId: operationId }); },
+    async getSafeQuiz(quizId, studentId) { const quiz = await c('quizzes').findOne({ id: quizId, studentId }); if (!quiz) return null; return { ...quiz, items: quiz.items.map(({ correctOptionId, explanation, ...safe }) => safe) }; },
+    async getOrCreateAttempt(quizId, studentId) { const result = await c('attempts').findOneAndUpdate({ quizId, studentId }, { $setOnInsert: { id: `attempt-${crypto.randomUUID()}`, quizId, studentId, state: 'draft', revision: 0, answers: {}, createdAt: new Date().toISOString() } }, { upsert: true, returnDocument: 'after' }); return result.value; },
+    async replaceDraftAnswers(attemptId, expectedRevision, answers) { const result = await c('attempts').findOneAndUpdate({ id: attemptId, state: 'draft', revision: expectedRevision }, { $set: { answers, revision: expectedRevision + 1, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }); return unwrap(result) || null; },
+    async getAttempt(attemptId) { return c('attempts').findOne({ id: attemptId }); },
+    async getResultByAttempt(attemptId) { return c('results').findOne({ attemptId }); },
+    async finalizeAttemptOnce({ attemptId, studentId, expectedRevision, answers, result }) {
+      const client = db._studyAssistantClient;
+      if (!client) throw new Error('Mongo repositories require a connected MongoClient for finalization.');
+      const session = client.startSession();
+      let output;
+      try { await session.withTransaction(async () => {
+        const updated = await c('attempts').findOneAndUpdate({ id: attemptId, studentId, state: 'draft', revision: expectedRevision }, { $set: { state: 'submitted', answers, submittedAt: result.submittedAt, revision: expectedRevision + 1 } }, { session, returnDocument: 'after' });
+        if (!updated.value) throw Object.assign(new Error('Attempt revision conflict or already submitted.'), { code: 'ATTEMPT_CONFLICT' });
+        await c('results').insertOne(result, { session }); output = result;
+      }); } finally { await session.endSession(); }
+      return output;
+    },
+    async listDeadlines(courseId) { return c('deadlines').find({ courseId }).sort({ dueDate: 1 }).toArray(); },
+    async createDeadline(deadline) { await c('deadlines').insertOne(deadline); return deadline; },
+    async updateDeadline(deadlineId, expectedRevision, update) { const result = await c('deadlines').findOneAndUpdate({ id: deadlineId, revision: expectedRevision }, { $set: { ...update, revision: expectedRevision + 1, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }); return unwrap(result) || null; },
+    async deleteDeadline(deadlineId) { const result = await c('deadlines').deleteOne({ id: deadlineId }); return result.deletedCount === 1; },
+  };
+}
+
+module.exports = { COLLECTIONS, connectMongo, ensureIndexes, createMongoRepositories };

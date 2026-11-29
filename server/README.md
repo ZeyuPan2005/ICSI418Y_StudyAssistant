@@ -65,3 +65,14 @@ repositories with the Database team's approved interfaces before claiming restar
 production account provisioning or full US-05/US-06 acceptance. Authentication middleware is
 exposed to the existing Materials routes through the app factory; no public role-escalation
 or enrollment route exists.
+
+## Database repository handoff
+
+`database/mongo-repositories.js` provides the async MongoDB boundary for Users, Courses,
+CourseMemberships, Topics, Materials, ConvertedContent, Quiz snapshots, Attempts, Results and
+Deadlines. It defines unique indexes and conditional writes, including one Attempt per Quiz and
+one Result per submitted Attempt. `memory-repositories.js` supports tests without Atlas.
+
+The current HTTP adapters remain process-local until the Database and domain owners complete
+the injection switch. Set `MONGO_URI` and `MONGO_DB_NAME` only for an authorized nonproduction
+smoke test; no credentials belong in source.

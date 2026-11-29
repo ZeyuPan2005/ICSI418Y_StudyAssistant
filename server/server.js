@@ -5,7 +5,7 @@ const { createMaterialRepository } = require('./material-repository');
 const { createMaterialsRouter } = require('./materials-router');
 const { createBackendA } = require('./backend-a');
 
-function createApp({ aiClient = createAIClient(), repository = createMaterialRepository(), principalResolver, topicsForCourse, backendA = createBackendA() } = {}) {
+function createApp({ aiClient = createAIClient(), repository = createMaterialRepository(), principalResolver, topicsForCourse, backendA = createBackendA(), repositories = null } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const allowedOrigin = process.env.PUBLIC_ORIGIN || 'http://localhost:5173';
@@ -16,6 +16,7 @@ function createApp({ aiClient = createAIClient(), repository = createMaterialRep
   app.use(backendA.sessionMiddleware);
   app.use('/api', backendA.router);
   app.locals.repository = repository;
+  app.locals.repositories = repositories
   app.locals.aiClient = aiClient;
   app.get('/internal/health', (_req, res) => res.json({ status: 'ok', database: process.env.MONGO_URI ? 'unverified' : 'not-configured', ai: 'private-service-configured' }));
   app.get('/', (_req, res) => res.json({ message: 'Server is running', phase: 'backend-integration' }));
