@@ -20,7 +20,8 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
   }
   function resultView(value, quiz = null) {
     const rows = (value.feedback || []).map(item => { const question = quiz?.questions?.find(row => row.id === item.snapshotQuestionId); const options = question?.options || [item.chosenOptionId || 'No answer', item.correctOptionId]; return { id: item.snapshotQuestionId, prompt: question?.prompt || item.snapshotQuestionId, topic: question?.topic || '', options, selected: question ? question.optionIds.indexOf(item.chosenOptionId) : 0, key: question ? question.optionIds.indexOf(item.correctOptionId) : 1, correct: item.correct } })
-    return { ...value, id: value.resultId || value.id, student: value.studentId || state.user?.userId, course: value.courseId || quiz?.course, rows, missed: value.missedQuestionIds || [] }
+    const missedIds = value.missedQuestionIds || []; const missedTopics = missedIds.map(questionId => quiz?.questions?.find(question => question.id === questionId)?.topic || questionId); const hasTopics = missedIds.length > 0 && missedTopics.some((topic, index) => topic !== missedIds[index])
+    return { ...value, id: value.resultId || value.id, student: value.studentId || state.user?.userId, course: value.courseId || quiz?.course, quiz: quiz ? { id: quiz.id, title: quiz.title, kind: quiz.kind || 'Lecture', course: quiz.course } : null, rows, missed: [...new Set(missedTopics)], missedLabel: hasTopics ? 'Missed topics' : 'Missed questions' }
   }
   function deadlineView(value) { return { ...value, id: value.deadlineId || value.id, course: value.courseId, date: value.dueDate } }
   function actor() { return state.user && { id: state.user.userId || state.user.id, name: state.user.displayName || state.user.name, role: state.user.role, email: state.user.email } }
