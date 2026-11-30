@@ -14,10 +14,10 @@ export function Management() {
       onChange: e => { setFields({ ...fields, [key]: e.target.value }); setErrors({ ...errors, [key]: '' }); setNotice('') } }
   }
   function message(key) { return errors[key] && <span className="field-error" id={key + '-error'}>{errors[key]}</span> }
-  function save(e) {
+  async function save(e) {
     e.preventDefault()
     try {
-      service.saveDeadline(course, fields, id || null)
+      await service.saveDeadline(course, fields, id || null)
       setNotice(`${id ? 'Updated' : 'Published'} “${fields.title.trim()}” for ${fields.date}.`); clear()
     } catch (err) { setErrors(err.fields || {}); setNotice(err.message); document.getElementById(Object.keys(err.fields || {})[0])?.focus() }
   }

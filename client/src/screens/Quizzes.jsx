@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../state/Demo'
 import { CourseLink, Heading, Notice, Questions, usePath } from '../components/Common'
@@ -7,16 +7,18 @@ export function Taking() {
   const { course, id } = useParams(), service = useDemo(), navigate = useNavigate(), path = usePath()
   const quiz = service.quiz(course, id)
   const [missing, setMissing] = useState([]), [error, setError] = useState(''), [interrupt, setInterrupt] = useState(false)
+  useEffect(() => { if (service.start && !quiz.attempt.id) service.start(course, id).catch(error => setError(error.message)) }, [service, course, id, quiz.attempt.id])
+  if (!quiz.attempt.id) return <><Heading id="UI-04" title={quiz.title}/><Notice error>{error}</Notice>{!error && <Notice>Starting or restoring your attempt…</Notice>}</>
   if (quiz.resultId) return <><Heading id="UI-04" title={quiz.title}/><Notice>Quiz already submitted.</Notice><CourseLink to={'/results/' + quiz.resultId}>View saved result</CourseLink></>
-  function answer(qid, choice) {
-    service.answer(course, id, qid, choice)
+  async function answer(qid, choice) {
+    try { await service.answer(course, id, qid, choice) } catch (error) { setError(error.message); return }
     const left = missing.filter(x => x !== qid)
     setMissing(left)
     if (!left.length) setError('')
   }
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
-    try { const rid = service.submit(course, id, interrupt); navigate(path('/results/' + rid)) }
+    try { const rid = await service.submit(course, id, interrupt); navigate(path('/results/' + rid)) }
     catch (err) {
       setError(err.message); setMissing(err.missing || [])
       if (err.missing) document.getElementsByName(err.missing[0])[0]?.focus()
@@ -32,10 +34,10 @@ export function Taking() {
 export function Results() {
   const service = useDemo(), { course, id } = useParams()
   const result = service.result(course, id), quiz = service.quiz(course, result.quizId)
-  return <><Heading id="UI-05" title="Quiz results" detail={quiz.title + ' · ' + quiz.kind + ' quiz'}/><section><Notice>Quiz submitted. Answers and feedback saved locally.</Notice>
+  return <><Heading id="UI-05" title="Quiz results" detail={quiz.title + ' · ' + quiz.kind + ' quiz'}/><section><Notice>Quiz submitted. {service.mode === 'real' ? 'Answers and feedback were saved by the backend.' : 'Answers and feedback saved locally.'}</Notice>
     <div className="score"><strong>{result.score} / {result.rows.length}</strong><span>Score</span></div>
     {quiz.sourceResult && <p><CourseLink to={'/results/' + quiz.sourceResult}>View original result</CourseLink></p>}
-    {result.missed.length ? <><p>Missed topics: {result.missed.join(' · ')}</p>{quiz.kind === 'Lecture' && <CourseLink to={'/practice/' + id} button>Review weak topics</CourseLink>}</> : <p>No weak topics. You answered every question correctly.</p>}</section>
+    {result.missed.length ? <><p>{result.missedLabel || 'Missed topics'}: {result.missed.join(' · ')}</p>{quiz.kind === 'Lecture' && <CourseLink to={'/practice/' + id} button>Review weak topics</CourseLink>}</> : <p>No weak topics. You answered every question correctly.</p>}</section>
     <h2>Answer feedback</h2><Questions rows={result.rows} review/></>
 }
 export function Practice() {
