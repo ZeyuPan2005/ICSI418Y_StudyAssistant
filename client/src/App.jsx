@@ -25,29 +25,36 @@ function CourseScreen({ Page, screen, role, home, student }) {
   }
   return <Page/>
 }
+function Login() {
+  const service = useDemo(), navigate = useNavigate()
+  const [email, setEmail] = useState('student@example.test'), [password, setPassword] = useState('student-pass'), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  async function submit(event) { event.preventDefault(); setBusy(true); setError(''); try { await service.login(email, password); navigate('/') } catch (e) { setError(e.message) } finally { setBusy(false) } }
+  return <main id="main" className="login" tabIndex="-1"><Heading id="AUTH" title="Sign in to Study Assistant" detail="Real API mode uses the Express session and CSRF workflow."/><section><form onSubmit={submit}><label htmlFor="login-email">Email</label><input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username"/><label htmlFor="login-password">Password</label><input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password"/><Notice error>{error}</Notice><button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form><p className="muted">Development accounts: student@example.test / student-pass and teacher@example.test / teacher-pass.</p></section></main>
+}
 const screens = [
   ['', 'UI-01', Dashboard], ['upload', 'UI-02', Upload], ['lectures/:id', 'UI-03', Lecture],
   ['quizzes/:id', 'UI-04', Taking, 'Student'], ['results/:id', 'UI-05', Results, 'Student'],
   ['practice/:id', 'UI-06', Practice, 'Student'], ['manage', 'UI-07', Management, 'Teacher'], ['deadlines', 'UI-08', Deadlines, 'Student']
 ]
 export default function App() {
-  const service = useDemo(), { actor, courses, course: saved } = service.session()
-  const location = useLocation(), navigate = useNavigate()
+  const service = useDemo(), { actor, courses, course: saved } = service.session(), location = useLocation(), navigate = useNavigate()
+  const [confirm, setConfirm] = useState(false), [notice, setNotice] = useState('')
+  if (service.mode === 'real' && service.loading) return <main id="main" className="login"><Heading id="LOAD" title="Loading Study Assistant"/><Notice>Restoring your session and assigned courses…</Notice></main>
+  if (!actor) return service.mode === 'real' ? <Login/> : <Navigate replace to="/c/se"/>
   const routeCourse = location.pathname.split('/')[2]
   const current = courses.find(c => c.id === routeCourse) || courses.find(c => c.id === saved)
   const base = '/c/' + current.id
   const student = actor.role === 'Student'
-  const [confirm, setConfirm] = useState(false), [notice, setNotice] = useState('')
   const nav = [['Course Dashboard', ''], ['Lecture Materials', '?view=materials'],
     ...(student ? [['Quizzes / Results', '?view=quizzes'], ['Upcoming Deadlines', '/deadlines']] : [['Deadline Management', '/manage'], ['Student Quiz Results', '?view=results']])]
   function home() { navigate('/c/' + service.session().course); setConfirm(false) }
-  return <><a className="skip" href="#main">Skip to content</a><header className="top"><Link to={base} className="brand">Study Assistant</Link><span className="demo-label">Demo · local sample data</span><label className="switcher">Demo role <select value={actor.role} onChange={e => { service.switchRole(e.target.value); setNotice(''); home() }}><option>Student</option><option>Teacher</option></select></label></header>
+  return <><a className="skip" href="#main">Skip to content</a><header className="top"><Link to={base} className="brand">Study Assistant</Link><span className="demo-label">{service.mode === 'real' ? 'Real API · Express backend' : 'Demo · local sample data'}</span>{service.mode === 'demo' ? <label className="switcher">Demo role <select value={actor.role} onChange={e => { service.switchRole(e.target.value); setNotice(''); home() }}><option>Student</option><option>Teacher</option></select></label> : <button className="text-button" onClick={() => service.logout()}>Sign out</button>}</header>
     <div className="workspace"><aside><label className="side-label" htmlFor="course">Course</label><select id="course" value={current.id} onChange={e => { service.selectCourse(e.target.value); setNotice(''); home() }}>{courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <nav aria-label="Course navigation">{nav.map(([name, tail]) => {
         const active = location.pathname + location.search === base + tail
         return <Link key={name} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} to={base + tail}>{name}</Link>
-      })}</nav><div className="persona"><strong>{actor.name}</strong><small>{actor.role} demo profile</small>
-      {confirm ? <div><p>Restore sample data and discard demo changes?</p><button onClick={() => { service.reset(); setNotice('Demo data restored.'); home() }}>Confirm reset</button> <button onClick={() => setConfirm(false)}>Cancel</button></div> : <button className="text-button" onClick={() => setConfirm(true)}>Reset demo data</button>}</div></aside>
+      })}</nav><div className="persona"><strong>{actor.name}</strong><small>{actor.role} {service.mode === 'real' ? 'authenticated profile' : 'demo profile'}</small>
+      {service.mode === 'demo' && (confirm ? <div><p>Restore sample data and discard demo changes?</p><button onClick={() => { service.reset(); setNotice('Demo data restored.'); home() }}>Confirm reset</button> <button onClick={() => setConfirm(false)}>Cancel</button></div> : <button className="text-button" onClick={() => setConfirm(true)}>Reset demo data</button>)}</div></aside>
       <main id="main" tabIndex="-1"><div className="breadcrumb">{current.code} <span>/</span> {current.name}</div>{notice && <Notice>{notice} <button className="text-button" onClick={() => setNotice('')}>Dismiss</button></Notice>}
       <Routes><Route path="/" element={<Navigate replace to={base}/>}/>
       {screens.map(([tail,id,Page,role]) => <Route key={id} path={'/c/:course' + (tail ? '/' + tail : '')} element={<CourseScreen key={location.key + actor.id} Page={Page} screen={id} role={role} home={base} student={student}/>}/>)}
