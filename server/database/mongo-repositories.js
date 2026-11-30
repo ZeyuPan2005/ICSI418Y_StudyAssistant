@@ -56,6 +56,7 @@ function createMongoRepositories(db) {
     async findQuizForOperation(studentId, operationId, courseId, materialId) { return c('quizzes').findOne({ studentId, generationOperationId: operationId, ...(courseId ? { courseId } : {}), ...(materialId ? { materialId } : {}) }); },
     async getSafeQuiz(quizId, studentId) { const quiz = await c('quizzes').findOne({ id: quizId, studentId }); if (!quiz) return null; return { ...quiz, items: quiz.items.map(({ correctOptionId, explanation, ...safe }) => safe) }; },
     async getOrCreateAttempt(quizId, studentId) { const result = await c('attempts').findOneAndUpdate({ quizId, studentId }, { $setOnInsert: { id: `attempt-${crypto.randomUUID()}`, quizId, studentId, state: 'draft', revision: 0, answers: {}, createdAt: new Date().toISOString() } }, { upsert: true, returnDocument: 'after' }); return after(result); },
+    async getAttemptByQuiz(quizId, studentId) { return c('attempts').findOne({ quizId, studentId }); },
     async replaceDraftAnswers(attemptId, expectedRevision, answers) { const result = await c('attempts').findOneAndUpdate({ id: attemptId, state: 'draft', revision: expectedRevision }, { $set: { answers, revision: expectedRevision + 1, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }); return after(result); },
     async getAttempt(attemptId) { return c('attempts').findOne({ id: attemptId }); },
     async getResultByAttempt(attemptId) { return c('results').findOne({ attemptId }); },

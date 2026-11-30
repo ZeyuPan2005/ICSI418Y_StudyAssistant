@@ -31,6 +31,7 @@ function createMemoryRepositories(seed = {}) {
     async findQuizForOperation(studentId, op, courseId, materialId) { return [...quizzes.values()].find(x => x.studentId === studentId && x.generationOperationId === op && (!courseId || x.courseId === courseId) && (!materialId || x.materialId === materialId)) || null; },
     async getSafeQuiz(id, studentId) { const q = quizzes.get(id); if (!q || q.studentId !== studentId) return null; return { ...q, items: q.items.map(({ correctOptionId, explanation, ...safe }) => safe) }; },
     async getOrCreateAttempt(quizId, studentId) { let value = [...attempts.values()].find(x => x.quizId === quizId && x.studentId === studentId); if (!value) { value = { id: `attempt-${crypto.randomUUID()}`, quizId, studentId, state: 'draft', revision: 0, answers: {}, createdAt: new Date().toISOString() }; attempts.set(value.id, value); } return value; },
+    async getAttemptByQuiz(quizId, studentId) { return [...attempts.values()].find(x => x.quizId === quizId && x.studentId === studentId) || null; },
     async replaceDraftAnswers(id, revision, answers) { const value = attempts.get(id); if (!value || value.state !== 'draft' || value.revision !== revision) return null; Object.assign(value, { answers: { ...answers }, revision: revision + 1, updatedAt: new Date().toISOString() }); return value; },
     async getAttempt(id) { return attempts.get(id) || null; },
     async getResultByAttempt(id) { return [...results.values()].find(x => x.attemptId === id) || null; },
