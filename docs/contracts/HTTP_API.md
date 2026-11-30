@@ -2,18 +2,20 @@
 
 **Two separate HTTP boundaries:** This file documents **React → Express** only. Express calls a **private Python AI HTTP service** using the [internal wire protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md); Python is not a browser API. All Python outputs return to Express for validation and persistence.
 
-**Status:** PROPOSED v0.2 for all-five team freeze; Backend C's US-03 lifecycle routes are implemented in the current Express branch, while the remaining contract details remain subject to team freeze. **Scope:** US-01/02/03/05/06. This is the short **implementation-facing** subset of [AD-03 full Phase 1 API](../design/API_CONTRACT.md); it is not an automatic override of AD-03. Confirm any differences in a reviewed decision record before coding.
+**Status (2026-11-30):** mixed **implemented/proposed/deferred** interface inventory, not a fully team-approved contract. Backend A/B/C, repositories and React real-mode API calls are merged on `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81` (PR #9 merge). **Scope:** US-01/02/03/05/06. Compare the endpoint inventory below with actual `server/` routers before integration. This page does not automatically override historical [AD-03](../design/API_CONTRACT.md). See the [alignment audit](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md).
 
 ## Common conventions to approve
 
 - Same-origin `/api` with Vite proxy. JSON success `{"data":...}` and lists `{"data":{"items":[...]},"page":{"nextCursor":null}}`. Dates `YYYY-MM-DD` in offering timezone; event timestamps UTC ISO 8601.
 - Anonymous/authenticated session + HttpOnly cookie; `credentials:"include"`. Backend A approves cookie/session/CSRF/Origin policy; never accept browser-supplied role, ownership, score, correct answer or private storage path.
-- Safe JSON error `{"error":{"code":"INVALID_REQUEST","message":"...","retry":{"action":"correctRequest","outcome":"notApplied","reuseOperationIdentity":false}},"requestId":"..."}`; stable 400/401/403/404/409/413/415/422/503 choices need a team freeze.
+- **Implemented core error shape:** `{"error":{"code":"...","message":"..."}}`, with `error.details` on applicable failures. The more elaborate `retry` metadata and top-level `requestId` are **proposed**, not guaranteed by all Express routes. Stable retry/error semantics still need review.
 - Never fall back to Demo on API failure. Real mode cannot use LocalStorage fixtures for authentication or grading.
-- Upload and Quiz-generation operation identity and uncertainty recovery follow full AD-03 proposal (`Upload-Operation-Id` and `Generation-Operation-Id` pending approval).
+- Upload and Quiz-generation requests use `Upload-Operation-Id` and `Generation-Operation-Id` headers in the implemented flows. Replay/duplicate behavior is partly covered by mocked tests; dedicated upload-operation lookup and loss-of-response recovery remain **deferred/unverified**.
 - Public API returns no correct answers or model secrets in Quiz preview. Result may show correct answers **after submission** to authorized owner.
 
 ## Owner and endpoint inventory
+
+**Inventory rule:** Routes labeled Implemented are present on the merged backend baseline, **not** proof of a live browser/Atlas/AI acceptance test. `Proposed/deferred` paths must not be called by the real-mode client. For materials Topic IDs, authoritative validation against the requested Course is still a known gap.
 
 | Owner | Method | Endpoint | Permission / purpose |
 | --- | --- | --- | --- |
@@ -22,33 +24,34 @@
 | A | GET | `/api/auth/me`, `/api/courses`, `/api/courses/:courseId` | Session restore, assigned Course list/detail |
 | A | GET/POST | `/api/courses/:courseId/deadlines` | Student/Teacher reads; only assigned Teacher writes |
 | A | PATCH/DELETE | `/api/courses/:courseId/deadlines/:deadlineId` | Assigned Teacher only |
-| B | GET | `/api/courses/:courseId/topics` | Valid Course topics |
+| B | GET | `/api/courses/:courseId/materials/topics` | **Implemented** as-built Topic listing; the previously proposed `/api/courses/:courseId/topics` is **not** the current route |
 | B | GET/POST | `/api/courses/:courseId/materials` | Authorized list / real multipart upload |
 | B | GET | `/api/courses/:courseId/materials/:materialId` | Status, conversion, eligibility detail |
 | B | GET | `/api/courses/:courseId/materials/:materialId/file` | Protected byte download |
-| B | GET | `/api/courses/:courseId/material-upload-operations/:operationId` | Recover unknown upload result |
-| B (NEW proposal) | POST | `/api/courses/:courseId/materials/:materialId/process` | Authenticated explicit conversion/transcription; agree whether needed vs upload-triggered processing |
+| B | GET | `/api/courses/:courseId/material-upload-operations/:operationId` | **Proposed/deferred**; no corresponding public route verified |
+| B | POST | `/api/courses/:courseId/materials/:materialId/process` | **Implemented** explicit synchronous conversion/transcription entry point; live limits/failure recovery still unverified |
 | C | POST | `/api/courses/:courseId/materials/:materialId/quizzes` | Material-based AI quiz request; C calls B's internal AI provider |
 | C | GET | `/api/quizzes/:quizId`, `/api/me/quizzes` | Safe preview, authorized Quiz list |
 | C | POST | `/api/quizzes/:quizId/attempts` | Create or recover one Draft at Start |
-| C | GET/PUT | `/api/attempts/:attemptId` (GET), `/api/attempts/:attemptId/draft` (PUT) | Draft + revision |
+| C | GET/PATCH/PUT | `/api/attempts/:attemptId` (GET/PATCH), `/api/attempts/:attemptId/draft` (PUT) | **Implemented** authorized Attempt read and revision-checked draft replacement |
 | C | POST | `/api/attempts/:attemptId/submit` | Validate complete answers, grade **deterministically**, persist Result |
-| C | GET | `/api/attempts/:attemptId/result`, `/api/results/:resultId`, `/api/me/results` | Recover/read private results |
-| C (NEW optional) | GET | `/api/results/:resultId/ai-feedback` | Authorized explanation status/data; depends on agreed feedback lifecycle |
+| C | GET | `/api/results/:resultId` | **Implemented** authorized private Result retrieval |
+| C | GET | `/api/attempts/:attemptId/result`, `/api/me/results` | **Proposed/deferred**; not exposed in current Quiz router |
+| C (optional) | GET | `/api/results/:resultId/ai-feedback` | **Proposed/deferred**; not a delivered UI/backend result-feedback workflow |
 
 There is **no browser → AI model** endpoint. Express authenticates/authorizes, then calls the private Python service through the server-side AI client, validates its structured response, persists and returns the safe result.
 
 ## Mandatory boundary DTOs (example only)
 
 `Course`: `{courseId, code, name, term, academicYear, calendarTimezone, today}`.
-`Material`: `{materialId, courseId, filename, format, byteSize, topicIds, storageState, conversionStatus, quizEligibility, fileUrl}`.
-`Quiz`: `{quizId, courseId, materialId, kind:"regular", questionCount:10, items:[{snapshotQuestionId,prompt,options:[{optionId,text}],topics}], attemptId:null, contentSource:"ai-material"}`.
+`Material`: **implemented core** `{materialId, courseId, filename, format, byteSize, topicIds, storageState, conversionStatus, fileUrl}`; `quizEligibility` remains **proposed/not consistently returned**.
+`Quiz`: **implemented core** `{quizId, courseId, materialId, kind:"regular", questionCount:10, items:[{snapshotQuestionId,prompt,options:[{optionId,text}],topicIds,sourceRefs}], attemptId, attempt, contentSource:"ai-material"}`. Pre-start `attemptId`/`attempt` are null. Correct answer keys and private explanations are excluded from preview.
 `Attempt`: `{attemptId,quizId,state:"draft",revision:0,answers:{},resultId:null}`.
 `Result`: `{resultId,quizId,attemptId,score,total,feedback:[{snapshotQuestionId,chosenOptionId,correctOptionId,correct}]}`.
 `Deadline`: `{deadlineId,courseId,title,type,dueDate,upcoming}` (server derives `upcoming`).
 
-- Upload: multipart `file` actual bytes + JSON-encoded `topicIds`. A successful material upload stores **real bytes and metadata**, but **does not automatically mean its AI conversion succeeded**. Expose status honestly (e.g. `stored`, `processing`, `ready`, `failed` after team freeze). Invalid supported file, zero bytes, foreign Topics, disk/DB failure return safe error.
-- Processing: the **recommended development path** is explicit `POST .../process` with bounded synchronous conversion for small files, clear status on timeout, and no assumed queue. Team must approve limits/timeouts and status before implementation. AI on large audio can take longer than HTTP timeout; do not claim a background queue exists yet.
+- Upload: multipart `file` actual bytes + JSON-encoded `topicIds`. A successful material upload stores **real bytes and metadata** in the selected adapter, not successful AI conversion. `conversionStatus` transitions include `notStarted`, `processing`, `ready` and `failed`. **Gap AL-01:** backend upload validation checks nonempty string IDs but does not yet enforce trusted Topic-to-Course membership; the merged Real mode currently submits all listed Topics without manual selection. Foreign-Topic rejection remains required before acceptance.
+- Processing: explicit synchronous `POST .../process` is **implemented**. It calls the private Python conversion service; timeout, retry-after-failure, live-audio latency and durable state handling need end-to-end verification. There is **no demonstrated background queue**.
 - Generate: requires authorized material and converted content; request body `{}` plus reviewed operation ID. Returns ten distinct validated **Quiz snapshots** with safe preview. **No Attempt until Start.** If conversion/model/validation fails, no partial Quiz. Actual questions must be grounded in source content; a predefined-bank fallback must never be mislabeled AI.
 - Start: `POST /api/quizzes/:quizId/attempts` body `{}` → one Draft, repeated Start returns same Draft.
 - Draft: `PUT .../draft` body `{"expectedRevision":0,"answers":{"item-1":"opt-a"}}`. Stale revisions reject; client retains pending answers.
@@ -58,6 +61,6 @@ There is **no browser → AI model** endpoint. Express authenticates/authorizes,
 ## Explicit unresolved choices and contradictions
 
 1. **US-02 content grounding:** Original M2 requires questions based on the uploaded lecture; old AD-03 assumes predefined bank (not semantic content analysis). The selected path is Express → private Python conversion/quiz HTTP → Express validation/persistence; provider/privacy/source-grounding and output review still need sign-off. Modify AD-03/04 explicitly once accepted.
-2. **Processing trigger & latency:** explicit bounded synchronous `process` is **recommended for this implementation increment**; formalize size/duration/timeout and `stored/processing/ready/failed` status before building. The endpoint is proposed, not implemented.
+2. **Processing trigger & latency:** explicit synchronous `process` **is implemented**, but size/duration limits, timeout handling, failed-state retry, and live conversion latency require review and testing.
 3. **AI feedback lifecycle:** Result grade must survive AI timeout; choose separate versioned `ResultFeedback` or associated record rather than editing immutable Result. `ai-feedback` GET remains optional.
 4. **Contracts to freeze:** Session/CSRF/cookies, exact error codes, DTO fields, file limits/MIME, generation/upload idempotency, course zone, persistent unique IDs and indexes. Use [AI contract](../backend/ai/AI_MODEL_CONTRACT.md) and [Persistence contract](../database/PERSISTENCE_CONTRACT.md).

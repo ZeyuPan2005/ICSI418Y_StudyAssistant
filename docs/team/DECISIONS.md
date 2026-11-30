@@ -1,6 +1,6 @@
 # Architecture decision register
 
-A short change log for team choices that affect multiple owned modules. Old AD-01/02/03/04 documents remain historical design sources; this file records **new implementation direction**, not proof code exists.
+A short change log for team choices that affect multiple owned modules. Old AD-01/02/03/04 documents remain historical design sources. The register distinguishes a **selected implementation path** from **formal team sign-off** and **verified acceptance**. See the dated [M4 implementation alignment audit](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md) for as-built evidence and gaps.
 
 | ID | Date | Status | Decision / effect | Follow-up |
 | --- | --- | --- | --- | --- |
@@ -8,6 +8,8 @@ A short change log for team choices that affect multiple owned modules. Old AD-0
 | D-M4-02 | 2026-11-24 | Selected delivery target | Milestone 4 work targets US-01, US-02, US-03, US-05, US-06 (5 of 7 original M2 MVP Stories). | Verify each criterion, including content-grounded US-02, before marking Complete |
 | D-M4-03 | 2026-11-24 | Proposed scope revision, cross-team agreement needed | Enable actual material conversion and content-grounded AI generation **instead of claiming** that predefined topic-bank questions read a lecture. AI feedback is explanatory enhancement; backend deterministic grade/feedback remains valid if AI fails. | Update AD-03/04 after approved, confirm provider privacy/cost and test source relevance |
 | D-M4-04 | 2026-11-24 | Proposed, not chosen | Python FastAPI/Uvicorn bound to `127.0.0.1` on local development; private HTTP `/internal/v1/convert`, `/generate-quiz`, `/generate-feedback`; shared service key plus strict limits | Backend A/B/C freeze exact wire behavior and deploy/security review |
+
+**Implementation review note (2026-11-30; not a new approval):** Backend A/B/C, the database repository layer and the Frontend real-mode integration are present on `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`; PR #8 and PR #9 are merged. Current code implements the Express-to-private-Python direction of D-M4-01 and uses FastAPI for the conversion/generation paths proposed in D-M4-04. **Implementation is not equivalent to team approval or live acceptance**: D-M4-03 and D-M4-04 remain pending collective confirmation, provider/privacy/cost review, and actual Atlas/AI/browser verification. Optional `/generate-feedback` is not a delivered public result-feedback workflow. M4's five selected stories are a delivery target, not five completed stories.
 
 **Rules:** The more narrowly scoped implementation handoff files in `docs/contracts/` and `docs/backend/ai/` are **review proposals** until signed off; they do not silently override the existing AD-03 confirmed decisions. When approved, record a dated change to AD-03/04 and update the compatibility section of the new contracts. If unresolved, developers can build against mocks/stubs but must not claim integration is complete.
 

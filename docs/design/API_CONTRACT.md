@@ -1,5 +1,8 @@
 # AD-03 API Contract
 
+> **Implementation review note (2026-11-30):** This is a historical design record prepared before the Milestone 4 backend implementation. Its original Question Bank, no-Python, implementation-status, and proposed interface statements reflect that earlier design and should not be read as a live-code inventory. Backend A/B/C, repositories and frontend Real API integration are merged as of `main` `ac4ec682`; see the [M4 implementation alignment audit](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md), [current API inventory](../contracts/HTTP_API.md), and [working decisions](../team/DECISIONS.md) for differences, pending approvals, and unverified acceptance. The original confirmed design decisions remain recorded below; this note **does not** approve a change to them.
+
+
 > **Architecture handoff update (2026-11-24):** The team selected **Express → private Python AI HTTP service → Express validation/persistence** for planned US-01/02/03/05/06 delivery. This document preserves the earlier complete Phase 1 design and predefined Question Bank assumptions. The new [decision log](../team/DECISIONS.md), [private AI protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md) and [team API contract](../contracts/HTTP_API.md) show proposed differences. Reconcile and approve changed requirements/contracts before implementation; no Express/Python/Atlas runtime integration is claimed.
 
 | Document control | Value |
