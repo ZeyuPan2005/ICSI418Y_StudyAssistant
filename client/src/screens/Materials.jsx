@@ -23,7 +23,7 @@ export function Upload() {
     {!material ? <form onSubmit={upload}><label className="button file-choice">Choose file<input title="Choose lecture file" type="file" accept={formats.map(f => '.' + f).join(',')} onChange={e => select(e.target.files[0])}/></label>
     {file ? <p>Selected: <strong>{file.name}</strong> · {file.size.toLocaleString('en-US')} bytes</p> : <p>No file selected.</p>}
     <Notice error>{error}</Notice><button className="primary">Confirm upload</button></form> :
-    <><Notice>Upload accepted. {material.status === 'processing' || material.status === 'notStarted' ? 'Process the uploaded material before generation.' : 'Ready for quiz generation.'}</Notice>
+    <><Notice>Upload accepted. {service.mode === 'demo' ? (material.status === 'processing' ? 'Simulated processing in progress…' : 'Ready for quiz generation using sample course content.') : (material.status === 'processing' || material.status === 'notStarted' ? 'Process the uploaded material before generation.' : 'Ready for quiz generation.')}</Notice>
     <p>{material.filename} · {material.size.toLocaleString('en-US')} bytes</p><div className="actions"><CourseLink to={'/lectures/' + id} button>Open lecture</CourseLink><button onClick={() => { setFile(null); setId('') }}>Upload another file</button></div></>}</section></>
 }
 
@@ -33,7 +33,7 @@ export function Lecture() {
   const existingQuiz = student ? service.findQuizForMaterial?.(course, id) : null, [busy, setBusy] = useState(false), [processing, setProcessing] = useState(false), [error, setError] = useState(''), [quizId, setQuiz] = useState(existingQuiz?.id || '')
   async function generate() {
     setBusy(true); setError('')
-    try { setQuiz(await service.generate(course, id)) } catch (e) { setError(e.message) } finally { setBusy(false) }
+    try { if (service.mode === 'demo') await new Promise(resolve => setTimeout(resolve, 1400)); setQuiz(await service.generate(course, id)) } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
   async function process() { setProcessing(true); setError(''); try { await service.process(course, id) } catch (e) { setError(e.message) } finally { setProcessing(false) } }
   const quiz = quizId && service.quiz(course, quizId)
