@@ -2,8 +2,7 @@
 
 **Review date:** 2026-11-30  
 **Status:** Documentation-only working audit; **not** team approval, implementation acceptance, or a replacement for submitted reports.  
-**Backend baseline:** `main` at `0c94710393d21a8a69dfdc747dfded97d2f4fb83`, after Backend C PR #8 merged.  
-**Frontend reference:** PR #9 (`codex/frontend-m4-real-api`; reviewed at `336d04a731ab6cf433c75d787ddded63ea16304c`), **open and not merged** at the time of review. Recheck its final head before claiming a merged frontend.  
+**Backend and frontend baseline:** `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`, after Backend C PR #8 and Frontend PR #9 merged. PR #9 head was `336d04a731ab6cf433c75d787ddded63ea16304c`; its merge commit is `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`.
 **Change boundary:** This review documents observed differences. It does not authorize a scope change, rewrite AD-01 through AD-04, or prove a live deployment.
 
 ## 1. Sources and precedence
@@ -12,7 +11,7 @@
 2. **Original submitted Milestone 3 report:** historical DFD, ERD and eight-screen UI design. It records a simulated/question-bank prototype, proposed overdue color cues, and a most-recent-score retake assumption. It is **not** evidence of live AI or persistence.
 3. **Milestone 4 assignment:** a working prototype must satisfy at least 60% of the *original* MVP user stories, each marked Complete only if its original acceptance criteria are met; report scope changes since M3 and show every Complete story in a 3–5 minute annotated video.
 4. **Repository design history:** [AD-01](../design/COMPONENT_ARCHITECTURE.md), [AD-02](../design/DATA_MODEL.md), [AD-03](../design/API_CONTRACT.md), [AD-04](../design/IMPLEMENTATION_PLAN.md), [baseline](../requirements/REQUIREMENTS_BASELINE.md). These preserve confirmed decisions and proposals as labeled; an implemented alternative does not automatically erase them.
-5. **Implementation observations:** merged backend code and open frontend PR #9; see [working decision register](../team/DECISIONS.md), [HTTP API inventory](../contracts/HTTP_API.md), [persistence contract](../database/PERSISTENCE_CONTRACT.md), and [acceptance matrix](../requirements/ACCEPTANCE_MATRIX.md).
+5. **Implementation observations:** merged backend and frontend code on `main` at the baseline above; see [working decision register](../team/DECISIONS.md), [HTTP API inventory](../contracts/HTTP_API.md), [persistence contract](../database/PERSISTENCE_CONTRACT.md), and [acceptance matrix](../requirements/ACCEPTANCE_MATRIX.md).
 
 When documents disagree, distinguish **original requirement**, **historical design**, **proposed/selected implementation choice**, and **tested/accepted behavior**. Do not silently upgrade a proposal to a team-approved decision.
 
@@ -22,11 +21,11 @@ The selected delivery target is **US-01, US-02, US-03, US-05 and US-06**: 5 of 7
 
 | Original M2 story | Milestone 3 workflow | Observed code foundation | Remaining acceptance evidence |
 | --- | --- | --- | --- |
-| US-01 upload | UC-01; UI-01/02/03 | Express multipart material routes, protected file storage option, conversions and React real-mode upload in open PR #9 | Actual supported/invalid-file browser checks; correct course Topic association; file bytes and metadata read after refresh/restart in approved environment; ready/failed state |
-| US-02 material-based quiz | UC-02; UI-03/04 | Private Python conversion/generation interface; 10-question snapshot validation; safe preview; React real-mode generate/preview in PR #9 | Live **content-grounded** questions from an actual uploaded file, valid preview before Start, clear unusable-material error, performance sample |
-| US-03 take and grade | UC-03; UI-04/05 | Merged Quiz/Attempt/Result service, one Attempt/Quiz, revision-controlled saves, deterministic scoring, missed-item feedback; real-mode UI in PR #9 | Complete browser workflow, incomplete submission retains answers, persisted Result across actual restart with Atlas, network-loss recovery |
-| US-05 teacher deadlines | UC-05; UI-07/01 | Merged teacher authorization and CRUD; teacher real-mode UI in PR #9 | Teacher edit/create invalid-date checks, direct Student-write denial, Student view of saved updates using actual storage |
-| US-06 upcoming alerts | UC-05; UI-01/08 | Merged day 0 through +7 logic; Student dashboard/list integration in PR #9 | Day 0/+7 marked, +8 visible/unmarked, deletion/edit removal in both Student views after refresh |
+| US-01 upload | UC-01; UI-01/02/03 | Express multipart material routes, protected file storage option, conversions and merged React real-mode upload | Actual supported/invalid-file browser checks; correct course Topic association; file bytes and metadata read after refresh/restart in approved environment; ready/failed state |
+| US-02 material-based quiz | UC-02; UI-03/04 | Private Python conversion/generation interface; 10-question snapshot validation; safe preview; merged React real-mode generate/preview | Live **content-grounded** questions from an actual uploaded file, valid preview before Start, clear unusable-material error, performance sample |
+| US-03 take and grade | UC-03; UI-04/05 | Merged Quiz/Attempt/Result service, one Attempt/Quiz, revision-controlled saves, deterministic scoring, missed-item feedback; merged real-mode UI | Complete browser workflow, incomplete submission retains answers, persisted Result across actual restart with Atlas, network-loss recovery |
+| US-05 teacher deadlines | UC-05; UI-07/01 | Merged teacher authorization and CRUD; merged teacher real-mode UI | Teacher edit/create invalid-date checks, direct Student-write denial, Student view of saved updates using actual storage |
+| US-06 upcoming alerts | UC-05; UI-01/08 | Merged day 0 through +7 logic; merged Student dashboard/list integration | Day 0/+7 marked, +8 visible/unmarked, deletion/edit removal in both Student views after refresh |
 | US-04 follow-up practice | UC-04; UI-05/06 | Demo prototype only as far as this M4 target is concerned | **Incomplete / deferred:** working targeted practice from missed topics, separate new quiz/result, perfect-score alternative |
 | US-07 teacher review results | M3 UI-01T | Demo prototype only as far as this M4 target is concerned | **Incomplete / deferred:** submitted-only answers/scores, assigned-course access, exclude drafts/foreign courses |
 
@@ -72,7 +71,7 @@ These are the original targets; do not replace them with passing unit-test count
 - [ ] Team signs off or explicitly defers D-M4-03/04 (AI generation / Python private protocol), including API costs/privacy and valid source grounding.
 - [ ] Topic selection and cross-course validation are corrected and tested (AL-01).
 - [ ] HTTP route and DTO differences are reconciled or clearly marked implemented vs proposed (AL-03/04/08).
-- [ ] Frontend PR #9 is reviewed/merged before final real-mode evidence is collected; record final merge SHA.
+- [x] Frontend PR #9 reviewed and merged into `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`; final real-mode evidence is still pending.
 - [ ] Real browser walkthrough covers all original acceptance bullets for each story labeled Complete.
 - [ ] Nonproduction Atlas + Python processing + authorized live AI verification is performed, or limitations are accurately disclosed.
 - [ ] NFR tests are performed and evidence recorded, or gaps disclosed.
@@ -82,6 +81,6 @@ These are the original targets; do not replace them with passing unit-test count
 
 ## 7. Practical next action
 
-Review/finalize PR #9 independently. Once merged, perform a **small code-specific fix** for AL-01 (manual Topic selection + authoritative Course Topic validation), then run the real-mode browser and approved environment tests. Record outcomes in [ACCEPTANCE_MATRIX.md](../requirements/ACCEPTANCE_MATRIX.md). Keep the original submitted reports and historical AD documents unchanged except for dated navigation notes.
+PR #9 is now merged. The next separate implementation task may perform a **small code-specific fix** for AL-01 (manual Topic selection + authoritative Course Topic validation), then run the real-mode browser and approved environment tests. Record outcomes in [ACCEPTANCE_MATRIX.md](../requirements/ACCEPTANCE_MATRIX.md). Keep the original submitted reports and historical AD documents unchanged except for dated navigation notes.
 
 *This is a documentation review, not approval of any unfinished behavior or an assertion of team consensus.*

@@ -2,7 +2,7 @@
 
 **Python isolation:** The independent Python service never connects to Atlas. Express receives model results over private HTTP and calls approved repositories to store converted content, Quiz snapshots and optional ResultFeedback. [Internal protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md).
 
-**Status (2026-11-30):** Merged MongoDB and memory repository implementations exist on `main` at `0c947103`, but the full persistence contract is **not formally frozen or Atlas-verified**. The signatures below are historical proposals, not a precise guarantee of every exported method; see [full AD-02](../design/DATA_MODEL.md) and [M4 alignment review](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md).
+**Status (2026-11-30):** Merged MongoDB and memory repository implementations exist on `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`, but the full persistence contract is **not formally frozen or Atlas-verified**. The signatures below are historical proposals, not a precise guarantee of every exported method; see [full AD-02](../design/DATA_MODEL.md) and [M4 alignment review](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md).
 
 ## Ownership map
 
