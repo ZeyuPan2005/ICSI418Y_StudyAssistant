@@ -16,7 +16,8 @@ function defaultRepositories() {
   const users = defaultAccounts().map(a => ({ id: a.userId, userId: a.userId, displayName: a.displayName, email: a.email, normalizedEmail: a.email, role: a.role, accountState: 'active', salt: a.salt, passwordHash: a.passwordHash }));
   const courses = defaultCourses().map(c => ({ ...c, id: c.courseId, state: 'active' }));
   const memberships = Object.entries(defaultMemberships()).flatMap(([userId, ids]) => ids.map(courseId => ({ id: `${userId}-${courseId}`, userId, courseId, state: 'active' })));
-  return createMemoryRepositories({ users, courses, memberships });
+  const topics = [{ id: 'topic-c1-intro', topicId: 'topic-c1-intro', courseId: 'c1', name: 'Introduction', normalizedName: 'introduction', state: 'active' }, { id: 'topic-c2-intro', topicId: 'topic-c2-intro', courseId: 'c2', name: 'Course topics', normalizedName: 'course-topics', state: 'active' }];
+  return createMemoryRepositories({ users, courses, memberships, topics });
 }
 
 function createApp({ aiClient = createAIClient(), repository = null, materialStorageRoot, principalResolver, topicsForCourse, backendA = null, repositories = null } = {}) {

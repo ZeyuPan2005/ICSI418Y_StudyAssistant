@@ -11,7 +11,7 @@ export function Dashboard() {
   const lectures = service.materials(course), results = service.results(course)
   return <><Heading id={view === 'results' ? 'UI-01T' : 'UI-01'} title={titles[view]}/>
     {(overview || view === 'materials') && <section><div className="section-head"><h2>Lecture materials</h2><CourseLink to="/upload" button>Upload material</CourseLink></div>
-    <ul className="rows">{lectures.map(l => <li key={l.id}><div><CourseLink to={'/lectures/' + l.id}>{l.title}</CourseLink><small>{l.failNext ? 'Fixture · first generation fails' : 'Fixture-based lecture content'}</small></div><span className="tag">{l.status === 'unusable' ? 'No content' : l.status === 'ready' ? 'Ready' : 'Processing'}</span></li>)}</ul></section>}
+    <ul className="rows">{lectures.map(l => <li key={l.id}><div><CourseLink to={'/lectures/' + l.id}>{l.title}</CourseLink><small>{service.mode === 'real' ? 'Stored lecture material' : l.failNext ? 'Fixture · first generation fails' : 'Fixture-based lecture content'}</small></div><span className="tag">{l.status === 'unusable' ? 'No content' : l.status === 'ready' ? 'Ready' : 'Processing'}</span></li>)}</ul></section>}
     {student && overview && <section><div className="section-head"><h2>Course deadlines</h2><CourseLink to="/deadlines">View deadlines</CourseLink></div><DeadlineList items={service.deadlines(course)}/></section>}
     {!student && overview && <p><CourseLink to="/manage">Manage course deadlines</CourseLink></p>}
     {(overview || view === 'quizzes' || view === 'results') && <section>{student && <><h2>Unsubmitted quizzes</h2>

@@ -74,6 +74,7 @@ export function createDemo(storage, clock = () => new Date()) {
   }
   function attemptFor(id) { return db.attempts.find(a => a.quizId === id) }
   const api = {
+    mode: 'demo',
     subscribe(fn) { subscribers.add(fn); return () => subscribers.delete(fn) },
     revision: () => revision,
     refresh() { db = restore(); notify() },
