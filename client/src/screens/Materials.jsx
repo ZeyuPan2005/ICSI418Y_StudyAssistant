@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { courses, formats } from '../data/fixtures'
+import { formats } from '../data/fixtures'
 import { validateFile } from '../services/demo'
 import { useDemo } from '../state/Demo'
 import { Heading, CourseLink, Notice, Questions } from '../components/Common'
@@ -19,7 +19,7 @@ export function Upload() {
   }
   return <><Heading id="UI-02" title="Upload lecture material" detail="Choose a course in the sidebar, then select an audio recording or a slide file."/>
     <section><h2>Lecture file</h2><p>Accepted demo formats: {formats.join(', ').toUpperCase()}.</p>
-    <p className="muted">Only file details are saved locally. Processing uses sample course content. Audio and slides are never analyzed.</p>
+    <p className="muted">{service.mode === 'real' ? 'The file is uploaded to the Express backend and its processing status is retrieved from the API.' : 'Only file details are saved locally. Processing uses sample course content. Audio and slides are never analyzed.'}</p>
     {!material ? <form onSubmit={upload}><label className="button file-choice">Choose file<input title="Choose lecture file" type="file" accept={formats.map(f => '.' + f).join(',')} onChange={e => select(e.target.files[0])}/></label>
     {file ? <p>Selected: <strong>{file.name}</strong> · {file.size.toLocaleString('en-US')} bytes</p> : <p>No file selected.</p>}
     <Notice error>{error}</Notice><button className="primary">Confirm upload</button></form> :
@@ -30,7 +30,7 @@ export function Upload() {
 export function Lecture() {
   const { course, id } = useParams(), service = useDemo()
   const l = service.lecture(course, id), student = service.session().actor.role === 'Student'
-  const existingQuiz = service.findQuizForMaterial?.(course, id), [busy, setBusy] = useState(false), [processing, setProcessing] = useState(false), [error, setError] = useState(''), [quizId, setQuiz] = useState(existingQuiz?.id || '')
+  const existingQuiz = student ? service.findQuizForMaterial?.(course, id) : null, [busy, setBusy] = useState(false), [processing, setProcessing] = useState(false), [error, setError] = useState(''), [quizId, setQuiz] = useState(existingQuiz?.id || '')
   async function generate() {
     setBusy(true); setError('')
     try { setQuiz(await service.generate(course, id)) } catch (e) { setError(e.message) } finally { setBusy(false) }
@@ -39,12 +39,12 @@ export function Lecture() {
   const quiz = quizId && service.quiz(course, quizId)
   return <><Heading id="UI-03" title={l.title} detail="Lecture details and quiz generation"/>
     <section><h2>Lecture content</h2><p>{l.filename} · {(l.size / 1024).toFixed(1)} KB</p>
-    <p className="muted">Fixture-based sample content. The demo does not read or analyze the file.</p>
+    <p className="muted">{service.mode === 'real' ? 'Converted lecture content is provided by the configured backend processing service.' : 'Fixture-based sample content. The demo does not read or analyze the file.'}</p>
     {l.status === 'ready' && <><p><span className="tag">Ready</span></p><p>{l.topicIds?.length ? 'Topics: ' + l.topicIds.join(' · ') : 'Converted lecture content is ready.'}</p></>}
     {l.status !== 'ready' && <><Notice error={l.status === 'unusable'}>{l.status === 'unusable' ? 'No usable lecture content. Select a ready lecture to generate a quiz.' : 'Upload accepted. Process the material before generating a quiz.'}</Notice>{service.process && <button onClick={process} disabled={processing}>{processing ? 'Processing…' : 'Process material'}</button>}</>}</section>
     {student && l.status === 'ready' && <section><h2>{quiz ? 'Quiz preview' : 'Lecture quiz'}</h2>
-    {quiz ? <><Notice>Quiz available · {quiz.items.length} fixture-based questions.</Notice><CourseLink to={'/quizzes/' + quiz.id} button>Start quiz</CourseLink><Questions rows={quiz.questions}/></> :
-    <><p>Generate ten questions from the course’s sample question bank.</p><Notice error>{error}</Notice>{busy && <Notice>Generating sample quiz…</Notice>}
+    {quiz ? <><Notice>Quiz available · {quiz.items.length} {service.mode === 'real' ? 'generated' : 'fixture-based'} questions.</Notice><CourseLink to={'/quizzes/' + quiz.id} button>Start quiz</CourseLink><Questions rows={quiz.questions}/></> :
+    <><p>{service.mode === 'real' ? 'Generate ten questions from the converted lecture material.' : 'Generate ten questions from the course’s sample question bank.'}</p><Notice error>{error}</Notice>{busy && <Notice>{service.mode === 'real' ? 'Generating quiz…' : 'Generating sample quiz…'}</Notice>}
       <button className="primary" disabled={busy} onClick={generate}>{error ? 'Retry generation' : 'Generate quiz'}</button></>}</section>}
     <CourseLink to="?view=materials">Back to lecture materials</CourseLink></>
 }

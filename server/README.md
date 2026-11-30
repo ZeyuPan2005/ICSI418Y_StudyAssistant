@@ -11,7 +11,7 @@ From `server/`:
 ```sh
 npm ci
 $env:AI_INTERNAL_BASE_URL = 'http://127.0.0.1:8001'
-$env:AI_INTERNAL_SERVICE_KEY = 'development-only-change-me'
+$env:AI_INTERNAL_SERVICE_KEY = 'development-only-change-me' # Must match the Python process.
 $env:PUBLIC_ORIGIN = 'http://localhost:5173'
 node server.js
 ```
@@ -22,8 +22,9 @@ From the repository root, the Python service requires its own environment and de
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r ai/req.txt
-$env:AI_INTERNAL_SERVICE_KEY = 'development-only-change-me'
-# Set OPENAI_API_KEY only for an explicitly authorized live smoke test.
+$env:AI_INTERNAL_SERVICE_KEY = 'development-only-change-me' # Must match Express exactly.
+# Set OPENAI_API_KEY only for an explicitly authorized live model smoke test.
+# Automated tests use mocked AI responses and do not need this key.
 python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001
 ```
 

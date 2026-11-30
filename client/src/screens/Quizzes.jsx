@@ -34,7 +34,7 @@ export function Taking() {
 export function Results() {
   const service = useDemo(), { course, id } = useParams()
   const result = service.result(course, id), quiz = service.quiz(course, result.quizId)
-  return <><Heading id="UI-05" title="Quiz results" detail={quiz.title + ' · ' + quiz.kind + ' quiz'}/><section><Notice>Quiz submitted. Answers and feedback saved locally.</Notice>
+  return <><Heading id="UI-05" title="Quiz results" detail={quiz.title + ' · ' + quiz.kind + ' quiz'}/><section><Notice>Quiz submitted. {service.mode === 'real' ? 'Answers and feedback were saved by the backend.' : 'Answers and feedback saved locally.'}</Notice>
     <div className="score"><strong>{result.score} / {result.rows.length}</strong><span>Score</span></div>
     {quiz.sourceResult && <p><CourseLink to={'/results/' + quiz.sourceResult}>View original result</CourseLink></p>}
     {result.missed.length ? <><p>Missed topics: {result.missed.join(' · ')}</p>{quiz.kind === 'Lecture' && <CourseLink to={'/practice/' + id} button>Review weak topics</CourseLink>}</> : <p>No weak topics. You answered every question correctly.</p>}</section>
