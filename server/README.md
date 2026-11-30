@@ -1,8 +1,8 @@
 # Backend integration development
 
-This directory contains the current Backend B integration slice. The server exposes a
-browser-facing Express shell and a protected Materials route. It stores file bytes under a
-server-owned directory and calls the private Python service through `server/ai-client.js`.
+This directory contains the integrated Express application. It exposes protected Auth,
+Course, Materials, Quiz/Attempt/Result and Deadline routes, stores file bytes under a
+server-owned directory, and calls the private Python service through `server/ai-client.js`.
 
 ## Local setup
 
@@ -33,9 +33,10 @@ HTTP service and mocked processors/model responses; they must never require a pa
 
 The Materials routes use the Backend A session and course-membership middleware. Tests may
 inject a fictional principal through the app factory; this is a test seam only. When `MONGO_URI`
-is set, startup connects to MongoDB, creates indexes, seeds fictional development records, and
-injects the persistent repositories. Startup fails closed if Atlas mode is selected without that
-repository connection. File bytes remain under `MATERIAL_STORAGE_ROOT` (a protected server path).
+is set, startup connects to MongoDB, creates indexes, and injects the persistent repositories.
+Set `SEED_DEVELOPMENT_DATA=true` only for a dedicated fictional-data development database.
+Startup fails closed if Atlas mode is selected without that repository connection. File bytes
+remain under `MATERIAL_STORAGE_ROOT` (a protected server path).
 
 ## Checks
 
@@ -43,8 +44,20 @@ repository connection. File bytes remain under `MATERIAL_STORAGE_ROOT` (a protec
 npm test
 ```
 
-Current tests exercise the typed AI client and protected materials boundary with a stubbed
-private service. They do not prove Atlas, production auth or live model behavior.
+Tests cover the typed AI client, protected materials boundary, Auth/Course/Deadline behavior,
+Quiz generation and private snapshots, Attempt revisions, deterministic grading and Result
+privacy using memory repositories and mocked AI. They do not prove Atlas, production auth or
+live model behavior.
+
+## Backend C learning workflow
+
+The Quiz service owns private Quiz snapshots, safe previews, one Draft Attempt per Quiz,
+revision-checked draft saves, deterministic submission and one immutable Result. The public
+routes are `GET /api/quizzes/:quizId`, `GET /api/me/quizzes`,
+`POST /api/quizzes/:quizId/attempts`, `GET/PATCH /api/attempts/:attemptId`,
+`PUT /api/attempts/:attemptId/draft`, `POST /api/attempts/:attemptId/submit`, and
+`GET /api/results/:resultId`. Correct answers and private explanations are never returned in
+Quiz previews.
 
 ## Backend A development slice
 
