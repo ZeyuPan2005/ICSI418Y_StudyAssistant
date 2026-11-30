@@ -2,7 +2,7 @@
 
 **Python isolation:** The independent Python service never connects to Atlas. Express receives model results over private HTTP and calls approved repositories to store converted content, Quiz snapshots and optional ResultFeedback. [Internal protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md).
 
-**Status:** Proposed; physical collections, indexes, transactions and method signatures require Database + domain-owner review. See [full AD-02](../design/DATA_MODEL.md).
+**Status (2026-11-30):** Merged MongoDB and memory repository implementations exist on `main` at `0c947103`, but the full persistence contract is **not formally frozen or Atlas-verified**. The signatures below are historical proposals, not a precise guarantee of every exported method; see [full AD-02](../design/DATA_MODEL.md) and [M4 alignment review](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md).
 
 ## Ownership map
 
@@ -27,10 +27,16 @@
 
 These are illustrative service interfaces, not permission to bypass data invariants.
 
+## As-built backend repository notes (2026-11-30)
+
+The merged `server/database/memory-repositories.js` and `mongo-repositories.js` implement the working subset: `getQuiz`, `listQuizzes`, `findQuizForOperation`, `createQuizSnapshot`, `getOrCreateAttempt`, **read-only** `getAttemptByQuiz`, `getAttempt`, `replaceDraftAnswers`, `getResultByAttempt`, `getResultById`, and `finalizeAttemptOnce`. Quiz preview keys are filtered by the Express Quiz service, which also enforces Student identity and Course scope. MongoDB defines uniqueness indexes for Quiz generation operation, Attempt per Quiz and Result per Attempt, and `finalizeAttemptOnce` uses a session transaction. These are **code-level facts**, not evidence that Atlas transactions, connection failures or restarts have been exercised.
+
+The currently proposed `getAuthorizedMaterial(...)`, operation-specific upload lookup, and `storeOrUpdateAIExplanation(...)` are **not confirmed exported boundaries**. Materials use the protected file adapter and separate converted-content repository. Topic association is **not yet authoritatively checked against selected Course at upload**, despite AD02-D03; this remains a real validation gap. Tests also need to verify file/metadata consistency and recovery after a failed conversion. No Python→Atlas direct access is allowed.
+
 ## Invariants and proof
 
 1. Identity/course ownership checked using server principal and trusted stored membership; no browser-provided membership/score.
-2. Material success = bytes + associated Atlas metadata persisted. Converted content has separate status. Lost responses have recoverable operation IDs.
+2. Intended material success = protected bytes + associated persistent metadata; converted content has separate status. **Not yet proven in Atlas**, and a dedicated upload-operation lookup/recovery endpoint remains deferred.
 3. Quiz creation = exactly ten validated source-related question snapshots, with keys hidden in preview. An AI exception/invalid schema does not persist an invalid/partial Quiz.
 4. Exactly one Draft Attempt per Quiz and one immutable submitted Result per Attempt. Conditional saves reject stale revisions; duplicate submits return the existing outcome without regrading.
 5. Teacher deadline edits visible to authorized Students; student writes denied at backend.
