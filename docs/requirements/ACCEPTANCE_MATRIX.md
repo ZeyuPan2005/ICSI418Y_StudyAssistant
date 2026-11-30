@@ -1,6 +1,6 @@
 # Selected user-story acceptance matrix
 
-**Authority:** Original submitted Milestone 2, `Team01- Milestone 2- Report.pdf`, section 2, not the later AD proposal. **Target:** US-01, US-02, US-03, US-05, US-06 (5/7 MVP = 71.4% **only if all pass**). US-04 and US-07 remain MVP but are outside the selected implementation target; report them truthfully as Incomplete unless actually accepted.
+**Authority:** Original submitted Milestone 2, `Team01- Milestone 2- Report.pdf`, section 2, not the later AD proposal. **Target:** US-01, US-02, US-03, US-05, US-06 (5/7 MVP = 71.4% **only if all pass**). US-04 and US-07 remain **original MVP**, outside this implementation target, and must be reported Incomplete unless actually accepted. **As of 2026-11-30:** Backend A/B/C/Database is on `main` at `0c947103`; Frontend real mode is in an open PR #9 (not yet merged). Passing automated/mock tests does not make a Story Complete. See [implementation alignment audit](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md).
 
 | Story | Original M2 acceptance substance | Required proof in actual working prototype | Primary owner | Status |
 | --- | --- | --- | --- | --- |
@@ -9,6 +9,13 @@
 | **US-03** Take and grade | Complete submission saves answers and shows score or right/wrong; missed items visible; incomplete answers identified before final submission | Start, attempt incomplete submit, fill missing, finalize once, reload authorized Result with missed-item feedback and no duplicate Result | C + DB + Frontend | **Unverified** |
 | **US-05** Manage deadlines | Teacher saves title/date/type and Student sees it in course; missing title/invalid date rejected; Student cannot create/edit | Real Teacher creates/edits/removes, Student sees fresh saved course values, invalid writes error; direct Student API write denied | A + DB + Frontend | **Unverified** |
 | **US-06** Upcoming alerts | Teacher-posted deadlines and dates in Student view; approaching date marked Upcoming in configured window; edits/deletes remove stale reminders | Day 0/+7 Upcoming, +8 not marked, edits/removals reflected in both Student locations after refresh | A + DB + Frontend | **Unverified** |
+
+## Current implementation evidence versus acceptance
+
+- **Code foundations:** Backend endpoints and repositories are merged for the five selected stories. React real-mode wiring is under review in PR #9. Mocked API/memory tests and Demo browser tests have been reported; actual all-service browser walkthrough, nonproduction Atlas durability and authorized live AI relevance remain unverified.
+- **Known blocker:** US-01 needs manual Topic selection and server-side verification that every selected Topic is active and belongs to the chosen Course. Do not call the current topic-string validation complete requirement coverage.
+- **Other gaps:** contract contains proposed/deferred APIs not implemented; original NFR-01 through NFR-06 need their specified evidence. M3's simulated question bank/retake/overdue presentation is historical, not proof of current real-mode behavior.
+- **Status rule:** Until each original M2 acceptance bullet is demonstrated in the working prototype, record the Story as **Incomplete / verification pending**, even if its backend is described as ready. Record results, environment, SHA and video timestamps when validated.
 
 ## Original MVP stories outside selected five
 
