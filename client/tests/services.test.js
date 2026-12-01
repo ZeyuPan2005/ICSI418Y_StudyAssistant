@@ -114,3 +114,12 @@ test('reset restores original identity, selected course, seeds and removes demo 
   svc.switchRole('Teacher')
   assert.ok(!svc.deadlines('se',true).some(d => d.id === id))
 })
+
+test('AL-01 demo upload stores chosen Topics and rejects empty or foreign selections', () => {
+  const { svc } = setup()
+  assert.deepEqual(svc.topics('se').map(t => t.id), ['Requirements', 'Acceptance criteria'])
+  assert.throws(() => svc.upload('se', { name: 'w.pdf', size: 1 }, []), /at least one topic/)
+  assert.throws(() => svc.upload('se', { name: 'w.pdf', size: 1 }, ['Transactions']), /does not belong/)
+  const id = svc.upload('se', { name: 'w.pdf', size: 1 }, ['Requirements'])
+  assert.ok(id)
+})

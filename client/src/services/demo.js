@@ -89,9 +89,14 @@ export function createDemo(storage, clock = () => new Date()) {
     access,
     materials(course) { access(course); return db.lectures.filter(l => l.course === course).map(l => lecture(course, l.id)) },
     lecture,
-    upload(course, file) {
+    topics(course) { access(course); return courses.find(c => c.id === course).topics.map(name => ({ id: name, name })) },
+    upload(course, file, topicIds) {
       access(course); validateFile(file)
-      const material = { id: crypto.randomUUID(), course, fixture: course, uploader: db.actor, title: file.name, filename: file.name,
+      const allowed = courses.find(c => c.id === course).topics
+      const chosen = topicIds === undefined ? allowed : [...new Set(topicIds)]
+      if (!chosen.length) throw Error('Select at least one topic for this material.')
+      if (chosen.some(t => !allowed.includes(t))) throw Error('One of the selected topics does not belong to this course.')
+      const material = { id: crypto.randomUUID(), course, fixture: course, uploader: db.actor, title: file.name, filename: file.name, topicIds: chosen,
         size: file.size, status: 'processing', readyAt: clock().getTime() + 2200 }
       save({ ...db, lectures: [...db.lectures, material] })
       return material.id

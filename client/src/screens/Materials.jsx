@@ -8,23 +8,38 @@ import { Heading, CourseLink, Notice, Questions } from '../components/Common'
 export function Upload() {
   const { course } = useParams(), service = useDemo()
   const [file, setFile] = useState(null), [error, setError] = useState(''), [id, setId] = useState('')
+  const topics = service.topics(course)
+  // Real mode starts with nothing checked so the user must choose (AL-01). Demo keeps all checked so the demo walkthrough is unchanged.
+  const [selected, setSelected] = useState(() => service.mode === 'real' ? [] : topics.map(t => t.id))
+  const [topicError, setTopicError] = useState('')
   const material = id && service.lecture(course, id)
+  function toggle(topicId) {
+    setTopicError('')
+    setSelected(list => list.includes(topicId) ? list.filter(x => x !== topicId) : [...list, topicId])
+  }
+  function reset() { setFile(null); setId(''); setSelected(service.mode === 'real' ? [] : topics.map(t => t.id)); setTopicError('') }
   function select(value) {
     setFile(value); setError('')
     try { validateFile(value) } catch (e) { setError(e.message) }
   }
   async function upload(e) {
     e.preventDefault()
-    try { setId(await service.upload(course, file)); setError('') } catch (e) { setError(e.message) }
+    if (!selected.length) { setTopicError('Select at least one topic for this material.'); document.getElementById('topic-0')?.focus(); return }
+    try { setId(await service.upload(course, file, selected)); setError('') } catch (e) { setError(e.message) }
   }
   return <><Heading id="UI-02" title="Upload lecture material" detail="Choose a course in the sidebar, then select an audio recording or a slide file."/>
     <section><h2>Lecture file</h2><p>Accepted demo formats: {formats.join(', ').toUpperCase()}.</p>
     <p className="muted">{service.mode === 'real' ? 'The file is uploaded to the Express backend and its processing status is retrieved from the API.' : 'Only file details are saved locally. Processing uses sample course content. Audio and slides are never analyzed.'}</p>
     {!material ? <form onSubmit={upload}><label className="button file-choice">Choose file<input title="Choose lecture file" type="file" accept={formats.map(f => '.' + f).join(',')} onChange={e => select(e.target.files[0])}/></label>
     {file ? <p>Selected: <strong>{file.name}</strong> · {file.size.toLocaleString('en-US')} bytes</p> : <p>No file selected.</p>}
-    <Notice error>{error}</Notice><button className="primary">Confirm upload</button></form> :
+    <fieldset className="topic-picker" aria-describedby={topicError ? 'topic-error' : undefined}><legend>Topics covered (choose at least one)</legend>
+      {topics.length ? topics.map((t, i) => <label key={t.id} className="check"><input type="checkbox" id={'topic-' + i} checked={selected.includes(t.id)} onChange={() => toggle(t.id)}/> {t.name}</label>)
+        : <p className="muted">No topics are set up for this course yet. Ask the course teacher to add topics.</p>}
+      {topicError && <span className="field-error" id="topic-error" role="alert">{topicError}</span>}
+    </fieldset>
+    <Notice error>{error}</Notice><button className="primary" disabled={!topics.length}>Confirm upload</button></form> :
     <><Notice>Upload accepted. {service.mode === 'demo' ? (material.status === 'processing' ? 'Simulated processing in progress…' : 'Ready for quiz generation using sample course content.') : (material.status === 'processing' || material.status === 'notStarted' ? 'Process the uploaded material before generation.' : 'Ready for quiz generation.')}</Notice>
-    <p>{material.filename} · {material.size.toLocaleString('en-US')} bytes</p><div className="actions"><CourseLink to={'/lectures/' + id} button>Open lecture</CourseLink><button onClick={() => { setFile(null); setId('') }}>Upload another file</button></div></>}</section></>
+    <p>{material.filename} · {material.size.toLocaleString('en-US')} bytes</p><div className="actions"><CourseLink to={'/lectures/' + id} button>Open lecture</CourseLink><button onClick={reset}>Upload another file</button></div></>}</section></>
 }
 
 export function Lecture() {

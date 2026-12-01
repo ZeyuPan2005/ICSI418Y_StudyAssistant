@@ -23,6 +23,7 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     const missedIds = value.missedQuestionIds || []; const missedTopics = missedIds.map(questionId => quiz?.questions?.find(question => question.id === questionId)?.topic || questionId); const hasTopics = missedIds.length > 0 && missedTopics.some((topic, index) => topic !== missedIds[index])
     return { ...value, id: value.resultId || value.id, student: value.studentId || state.user?.userId, course: value.courseId || quiz?.course, quiz: quiz ? { id: quiz.id, title: quiz.title, kind: quiz.kind || 'Lecture', course: quiz.course } : null, rows, missed: [...new Set(missedTopics)], missedLabel: hasTopics ? 'Missed topics' : 'Missed questions' }
   }
+  function topicView(value) { return { id: value.topicId || value.id, name: value.name || value.topicId || value.id } }
   function deadlineView(value) { return { ...value, id: value.deadlineId || value.id, course: value.courseId, date: value.dueDate } }
   function actor() { return state.user && { id: state.user.userId || state.user.id, name: state.user.displayName || state.user.name, role: state.user.role, email: state.user.email } }
   async function loadCourse(courseId) {
@@ -54,7 +55,14 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     access(courseId, role) { if (!state.user) throw Error('Authentication required.'); if (role && state.user.role !== role) throw Error(role + ' access required.'); if (!state.courses.some(course => course.id === courseId)) throw Error('You do not have access to this course.') },
     materials(courseId) { service.access(courseId); return state.materials.get(courseId) || [] },
     lecture(courseId, materialId) { const material = service.materials(courseId).find(value => value.id === materialId); if (!material) throw Error('This material is unavailable.'); return material },
-    async upload(courseId, file) { service.access(courseId); validateFile(file); const topics = state.topics.get(courseId) || []; const response = await api.uploadMaterial(courseId, file, topics.map(topic => topic.topicId || topic.id), uuid()); const material = materialView(response.data); state.materials.set(courseId, [...service.materials(courseId), material]); notify(); return material.id },
+    topics(courseId) { service.access(courseId); return (state.topics.get(courseId) || []).map(topicView) },
+    async upload(courseId, file, topicIds = []) {
+      service.access(courseId); validateFile(file)
+      const allowed = new Set(service.topics(courseId).map(topic => topic.id))
+      const chosen = [...new Set(topicIds)]
+      if (!chosen.length) throw Error('Select at least one topic for this material.')
+      if (chosen.some(topicId => !allowed.has(topicId))) throw Error('One of the selected topics does not belong to this course.')
+      const response = await api.uploadMaterial(courseId, file, chosen, uuid()); const material = materialView(response.data); state.materials.set(courseId, [...service.materials(courseId), material]); notify(); return material.id },
     async process(courseId, materialId) { service.access(courseId); const response = await api.processMaterial(courseId, materialId); const next = materialView(response.data); state.materials.set(courseId, service.materials(courseId).map(value => value.id === materialId ? next : value)); notify(); return next },
     async generate(courseId, materialId) { service.access(courseId, 'Student'); const response = await api.generateQuiz(courseId, materialId, uuid()); const quiz = quizView(response.data); state.quizzes.set(quiz.id, quiz); notify(); return quiz.id },
     findQuizForMaterial(courseId, materialId) { service.access(courseId, 'Student'); return [...state.quizzes.values()].find(value => value.course === courseId && value.materialId === materialId) || null },
