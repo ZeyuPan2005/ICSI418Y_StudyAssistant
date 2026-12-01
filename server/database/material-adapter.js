@@ -18,6 +18,7 @@ function createPersistentMaterialRepository({ repositories, root = process.env.M
     },
     async get(id) { return hydrate(await repositories.getMaterial(id)); },
     async list(courseId) { return Promise.all((await repositories.listMaterials(courseId)).map(hydrate)); },
+    async listTopics(courseId) { return repositories.listTopics(courseId); },
     async readFile(material) { return fs.readFile(filePath(material)); },
     async setConversionState(id, expected, update) { return hydrate(await repositories.setMaterialConversionState(id, expected, update)); },
     async storeConvertedContent(content) { await repositories.storeConvertedContent(content); return hydrate(await repositories.getMaterial(content.materialId)); },

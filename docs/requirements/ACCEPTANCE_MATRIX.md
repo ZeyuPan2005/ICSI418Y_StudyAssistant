@@ -13,7 +13,7 @@
 ## Current implementation evidence versus acceptance
 
 - **Code foundations:** Backend endpoints, repositories and React real-mode wiring are merged for the five selected stories. Mocked API/memory tests and Demo browser tests have been reported; actual all-service browser walkthrough, nonproduction Atlas durability and authorized live AI relevance remain unverified.
-- **Known blocker:** US-01 needs manual Topic selection and server-side verification that every selected Topic is active and belongs to the chosen Course. Do not call the current topic-string validation complete requirement coverage.
+- **Known evidence gap:** AL-01 manual Topic selection and server-side active Course Topic verification are implemented and covered by automated tests. US-01 remains Unverified until the real-mode browser walkthrough and approved persistent-environment evidence are recorded.
 - **Other gaps:** contract contains proposed/deferred APIs not implemented; original NFR-01 through NFR-06 need their specified evidence. M3's simulated question bank/retake/overdue presentation is historical, not proof of current real-mode behavior.
 - **Status rule:** Until each original M2 acceptance bullet is demonstrated in the working prototype, record the Story as **Incomplete / verification pending**, even if its backend is described as ready. Record results, environment, SHA and video timestamps when validated.
 

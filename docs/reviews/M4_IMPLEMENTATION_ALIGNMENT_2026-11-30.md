@@ -35,7 +35,7 @@ The selected delivery target is **US-01, US-02, US-03, US-05 and US-06**: 5 of 7
 
 | ID | Finding | Classification | Next action / owner |
 | --- | --- | --- | --- |
-| AL-01 | AD-01/AD-02 require a manually selected predefined Course Topic (multiple allowed) and server validation of all Topic/course associations. Current React real mode sends every listed Topic automatically, and `validateUpload()` checks shape/nonemptiness but not trusted Course membership. | **Unresolved functional / contract gap** | Frontend + Backend B/DB: show manual Topic selection and verify submitted IDs exist, are active, and belong to selected Course. Add negative cross-course tests before accepting US-01. |
+| AL-01 | AD-01/AD-02 require a manually selected predefined Course Topic (multiple allowed) and server validation of all Topic/course associations. The current AL-01 implementation provides manual Real-mode selection and server-side active Course Topic validation before persistence. | **Implementation completed; acceptance evidence pending** | Automated valid/invalid Topic tests pass. Still perform the real-mode browser walkthrough and approved persistent-environment verification before accepting US-01. |
 | AL-02 | Historical AD documents use a predefined Question Bank and explicitly exclude semantic extraction. The selected M4 code path uses Python PDF/PPTX/audio conversion and AI-generated candidates from converted content, with Express-owned validation and deterministic scoring. | **Implementation departure requiring team scope/contract confirmation** | Discuss and record approval/rejection of D-M4-03/04; update design baseline **after** approval. Live material/question relevance is not proven by a valid sourceRefs schema. |
 | AL-03 | Proposed HTTP contract lists `GET /api/courses/:courseId/topics`; current Express/React path is `GET /api/courses/:courseId/materials/topics`. | **As-built API contract divergence** | Record as-built path; decide whether to adopt it formally or add the originally proposed route. Avoid claiming both exist. |
 | AL-04 | Some proposed API routes/DTO properties are not currently implemented, including upload-operation lookup, `/api/me/results`, `/api/attempts/:attemptId/result`, optional AI feedback, and Material `quizEligibility`. | **Proposed / deferred surface** | Keep them explicitly deferred and avoid writing clients or demo scripts assuming they exist. |
@@ -69,7 +69,7 @@ These are the original targets; do not replace them with passing unit-test count
 
 - [ ] Team reviews M4 scope change relative to the five M3 critical use cases (especially deferred UC-04/US-04).
 - [ ] Team signs off or explicitly defers D-M4-03/04 (AI generation / Python private protocol), including API costs/privacy and valid source grounding.
-- [ ] Topic selection and cross-course validation are corrected and tested (AL-01).
+- [x] Topic selection and cross-course validation are implemented and covered by automated tests (AL-01); real-mode/browser and approved-environment evidence remains pending.
 - [ ] HTTP route and DTO differences are reconciled or clearly marked implemented vs proposed (AL-03/04/08).
 - [x] Frontend PR #9 reviewed and merged into `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`; final real-mode evidence is still pending.
 - [ ] Real browser walkthrough covers all original acceptance bullets for each story labeled Complete.

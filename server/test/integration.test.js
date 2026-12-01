@@ -24,7 +24,7 @@ test('materials route stores actual bytes and returns safe DTO for injected prin
 
 test('quiz generation validates ten candidates and exposes no answer keys in preview', async () => {
   const questions = Array.from({ length: 10 }, (_, i) => ({ prompt: `Question ${i}`, options: [{ optionId: 'a', text: 'A' }, { optionId: 'b', text: 'B' }], correctOptionId: 'a', topicIds: ['t1'], sourceRefs: [{ sectionId: 's1', quote: 'source' }] }));
-  const app = createApp({ principalResolver: () => ({ userId: 'u1', role: 'Student', courses: ['c1'] }), aiClient: { convertMaterial: async () => ({ data: { plainText: 'content', sections: [{ sectionId: 's1', title: 'T', text: 'source' }], language: 'en', warnings: [] } }), generateQuiz: async () => ({ data: { questions } }) } });
+  const app = createApp({ principalResolver: () => ({ userId: 'u1', role: 'Student', courses: ['c1'] }), topicsForCourse: () => [{ topicId: 't1', name: 'Topic', state: 'active' }], aiClient: { convertMaterial: async () => ({ data: { plainText: 'content', sections: [{ sectionId: 's1', title: 'T', text: 'source' }], language: 'en', warnings: [] } }), generateQuiz: async () => ({ data: { questions } }) } });
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening'); const port = server.address().port;
   const form = new FormData(); form.append('file', new Blob([Buffer.from('%PDF-1.4 test')], { type: 'application/pdf' }), 'lecture.pdf'); form.append('topicIds', JSON.stringify(['t1']));
   const upload = await fetch(`http://127.0.0.1:${port}/api/courses/c1/materials`, { method: 'POST', body: form }); const material = (await upload.json()).data;

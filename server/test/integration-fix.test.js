@@ -22,6 +22,17 @@ test('repository-backed auth, deadline ownership, and missing PATCH behavior', a
   } finally { server.close(); }
 });
 
+test('material upload validates active Course Topics before persistence', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'study-assistant-topic-validation-')); const data = seedData(); const repositories = createMemoryRepositories(data); await seedRepositories(repositories); await repositories.createTopic({ id: 'topic-second', topicId: 'topic-second', courseId: 'course-fall-2026', name: 'Second', normalizedName: 'second', state: 'active' }); await repositories.createTopic({ id: 'topic-inactive', topicId: 'topic-inactive', courseId: 'course-fall-2026', name: 'Inactive', normalizedName: 'inactive', state: 'inactive' }); await repositories.createCourse({ id: 'course-other', courseId: 'course-other', code: 'OTHER', name: 'Other', state: 'active' }); await repositories.createTopic({ id: 'topic-other', topicId: 'topic-other', courseId: 'course-other', name: 'Other Topic', normalizedName: 'other-topic', state: 'active' });
+  const { server, base } = await start(createApp({ repositories, materialStorageRoot: root }));
+  async function upload(topicIds, operationId) { const student = upload.student || (upload.student = await session(base, 'student@example.test', 'student-pass')); const form = new FormData(); form.append('file', new Blob([Buffer.from('%PDF topic')], { type: 'application/pdf' }), `${operationId}.pdf`); form.append('topicIds', JSON.stringify(topicIds)); return fetch(`${base}/api/courses/course-fall-2026/materials`, { method: 'POST', headers: { Cookie: student.cookie, 'X-CSRF-Token': student.csrf, 'Upload-Operation-Id': operationId }, body: form }); }
+  try {
+    assert.equal((await upload(['topic-intro'], 'topic-valid-one')).status, 201); assert.equal((await upload(['topic-intro', 'topic-second'], 'topic-valid-many')).status, 201);
+    for (const [topics, operation] of [[[], 'topic-empty'], [['unknown'], 'topic-unknown'], [['topic-inactive'], 'topic-inactive'], [['topic-other'], 'topic-cross-course'], [['topic-intro', 'topic-other'], 'topic-mixed']]) { const response = await upload(topics, operation); assert.equal(response.status, 422); }
+    assert.equal((await repositories.listMaterials('course-fall-2026')).length, 2); assert.equal((await fs.readdir(root)).length, 2);
+  } finally { server.close(); await fs.rm(root, { recursive: true, force: true }); }
+});
+
 test('persistent material adapter keeps protected bytes and private quiz snapshots', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'study-assistant-integration-')); const repositories = createMemoryRepositories(seedData()); await seedRepositories(repositories); const aiClient = { convertMaterial: async () => ({ data: { plainText: 'converted', sections: [{ sectionId: 's1', title: 'Intro', text: 'converted' }], language: 'en', warnings: [] } }), generateQuiz: async () => ({ data: { questions: Array.from({ length: 10 }, (_, i) => ({ prompt: `Q${i}`, options: [{ optionId: 'a', text: 'A' }, { optionId: 'b', text: 'B' }], correctOptionId: 'a', explanation: 'private', topicIds: ['topic-intro'], sourceRefs: [{ sectionId: 's1', quote: 'converted' }] })) } }) };
   const app = createApp({ repositories, aiClient, materialStorageRoot: root }); const first = await start(app); const courseId = 'course-fall-2026';

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { formats } from '../data/fixtures'
 import { validateFile } from '../services/demo'
@@ -7,24 +7,27 @@ import { Heading, CourseLink, Notice, Questions } from '../components/Common'
 
 export function Upload() {
   const { course } = useParams(), service = useDemo()
-  const [file, setFile] = useState(null), [error, setError] = useState(''), [id, setId] = useState('')
+  const [file, setFile] = useState(null), [error, setError] = useState(''), [id, setId] = useState(''), [selectedTopics, setSelectedTopics] = useState([])
   const material = id && service.lecture(course, id)
+  const topics = service.mode === 'real' ? service.topics(course) : []
+  useEffect(() => { setSelectedTopics([]); setFile(null); setError('') }, [course])
   function select(value) {
     setFile(value); setError('')
     try { validateFile(value) } catch (e) { setError(e.message) }
   }
   async function upload(e) {
     e.preventDefault()
-    try { setId(await service.upload(course, file)); setError('') } catch (e) { setError(e.message) }
+    try { setId(await service.upload(course, file, selectedTopics)); setError('') } catch (e) { setError(e.message) }
   }
   return <><Heading id="UI-02" title="Upload lecture material" detail="Choose a course in the sidebar, then select an audio recording or a slide file."/>
-    <section><h2>Lecture file</h2><p>Accepted demo formats: {formats.join(', ').toUpperCase()}.</p>
+    <section><h2>Lecture file</h2><p>Accepted formats: {formats.join(', ').toUpperCase()}.</p>
     <p className="muted">{service.mode === 'real' ? 'The file is uploaded to the Express backend and its processing status is retrieved from the API.' : 'Only file details are saved locally. Processing uses sample course content. Audio and slides are never analyzed.'}</p>
     {!material ? <form onSubmit={upload}><label className="button file-choice">Choose file<input title="Choose lecture file" type="file" accept={formats.map(f => '.' + f).join(',')} onChange={e => select(e.target.files[0])}/></label>
     {file ? <p>Selected: <strong>{file.name}</strong> · {file.size.toLocaleString('en-US')} bytes</p> : <p>No file selected.</p>}
-    <Notice error>{error}</Notice><button className="primary">Confirm upload</button></form> :
+    {service.mode === 'real' && <fieldset><legend>Course Topics</legend>{topics.length ? topics.map(topic => { const topicId = topic.topicId || topic.id; return <label className="option" key={topicId}><input type="checkbox" checked={selectedTopics.includes(topicId)} onChange={event => setSelectedTopics(current => event.target.checked ? [...current, topicId] : current.filter(id => id !== topicId))}/>{topic.name || topic.title || topicId}</label> }) : <p className="muted">No active Topics are available for this Course.</p>}{!selectedTopics.length && <p className="field-error">Select at least one Course Topic before uploading.</p>}</fieldset>}
+    <Notice error>{error}</Notice><button className="primary" disabled={service.mode === 'real' && (!file || !topics.length || !selectedTopics.length)}>Confirm upload</button></form> :
     <><Notice>Upload accepted. {service.mode === 'demo' ? (material.status === 'processing' ? 'Simulated processing in progress…' : 'Ready for quiz generation using sample course content.') : (material.status === 'processing' || material.status === 'notStarted' ? 'Process the uploaded material before generation.' : 'Ready for quiz generation.')}</Notice>
-    <p>{material.filename} · {material.size.toLocaleString('en-US')} bytes</p><div className="actions"><CourseLink to={'/lectures/' + id} button>Open lecture</CourseLink><button onClick={() => { setFile(null); setId('') }}>Upload another file</button></div></>}</section></>
+    <p>{material.filename} · {material.size.toLocaleString('en-US')} bytes</p>{material.topicIds?.length > 0 && <p>Topics: {material.topicIds.join(' · ')}</p>}<div className="actions"><CourseLink to={'/lectures/' + id} button>Open lecture</CourseLink><button onClick={() => { setFile(null); setId(''); setSelectedTopics([]) }}>Upload another file</button></div></>}</section></>
 }
 
 export function Lecture() {
