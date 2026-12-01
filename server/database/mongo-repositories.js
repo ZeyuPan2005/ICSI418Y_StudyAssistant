@@ -43,7 +43,7 @@ function createMongoRepositories(db) {
     async createCourse(course) { await c('courses').insertOne(course); return course; },
     async createMembership(membership) { await c('courseMemberships').insertOne(membership); return membership; },
     async createTopic(topic) { await c('topics').insertOne(topic); return topic; },
-    async listTopics(courseId) { return c('topics').find({ courseId, state: { $ne: 'inactive' } }).sort({ normalizedName: 1 }).toArray(); },
+    async listTopics(courseId) { return c('topics').find({ courseId, state: 'active' }).sort({ normalizedName: 1 }).toArray(); },
     async createMaterialAndFileReference(material) { await c('lectureMaterials').insertOne(material); return material; },
     async getMaterial(materialId) { return c('lectureMaterials').findOne({ id: materialId }); },
     async listMaterials(courseId) { return c('lectureMaterials').find({ courseId }).sort({ createdAt: -1 }).toArray(); },

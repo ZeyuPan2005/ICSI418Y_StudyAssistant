@@ -13,7 +13,7 @@ function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsFo
   async function availableTopics(courseId) { if (topicRepository?.listTopics) return topicRepository.listTopics(courseId); if (repository.listTopics) return repository.listTopics(courseId); return topicsForCourse(courseId); }
   async function validateTopicSelection(courseId, topicIds) {
     if (!Array.isArray(topicIds) || topicIds.length === 0 || topicIds.some(topicId => typeof topicId !== 'string' || !topicId.trim()) || new Set(topicIds).size !== topicIds.length) throw Object.assign(new Error('Select one or more valid Course Topics.'), { code: 'INVALID_TOPIC_SELECTION', status: 422 });
-    const topics = await availableTopics(courseId); const valid = new Set(topics.filter(topic => topic.state !== 'inactive').map(topic => topic.topicId || topic.id)); const invalid = topicIds.filter(topicId => !valid.has(topicId));
+    const topics = await availableTopics(courseId); const valid = new Set(topics.filter(topic => topic.state === 'active').map(topic => topic.topicId || topic.id)); const invalid = topicIds.filter(topicId => !valid.has(topicId));
     if (invalid.length) throw Object.assign(new Error('One or more selected Topics are unavailable in this Course.'), { code: 'INVALID_TOPIC_SELECTION', status: 422, details: { invalidTopicIds: invalid } });
     return topicIds;
   }
