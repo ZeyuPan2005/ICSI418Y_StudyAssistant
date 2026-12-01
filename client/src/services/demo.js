@@ -88,11 +88,17 @@ export function createDemo(storage, clock = () => new Date()) {
     selectCourse(course) { access(course); save({ ...db, course }) },
     access,
     materials(course) { access(course); return db.lectures.filter(l => l.course === course).map(l => lecture(course, l.id)) },
+    topics(course) { access(course); return courses.find(c => c.id === course).topics.map(name => ({ id: name, name })) },
     lecture,
-    upload(course, file) {
+    upload(course, file, topicIds) {
       access(course); validateFile(file)
+      const allowed = courses.find(c => c.id === course).topics
+      const chosen = topicIds === undefined ? allowed : [...topicIds]
+      if (!chosen.length) throw Error('Select at least one topic for this material.')
+      if (new Set(chosen).size !== chosen.length) throw Error('Duplicate topics are not allowed.')
+      if (chosen.some(topic => !allowed.includes(topic))) throw Error('One of the selected topics does not belong to this course.')
       const material = { id: crypto.randomUUID(), course, fixture: course, uploader: db.actor, title: file.name, filename: file.name,
-        size: file.size, status: 'processing', readyAt: clock().getTime() + 2200 }
+        size: file.size, topicIds: chosen, status: 'processing', readyAt: clock().getTime() + 2200 }
       save({ ...db, lectures: [...db.lectures, material] })
       return material.id
     },
@@ -105,7 +111,8 @@ export function createDemo(storage, clock = () => new Date()) {
         throw Error('Simulated generation failed. Your existing quizzes are saved. Try again.')
       }
       const { topics } = courses.find(c => c.id === l.fixture)
-      return addQuiz(course, l, questions.filter(q => !q.practice && topics.includes(q.topic)))
+      const selectedTopics = l.topicIds?.length ? l.topicIds : topics
+      return addQuiz(course, l, questions.filter(q => !q.practice && selectedTopics.includes(q.topic)))
     },
     quiz(course, id) {
       const q = studentQuiz(course, id)

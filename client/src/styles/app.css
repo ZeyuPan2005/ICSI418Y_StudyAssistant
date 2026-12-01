@@ -21,3 +21,9 @@ form>label,.pair label{display:block;font-weight:600;margin:.6rem 0 .3rem}form>i
 @media(max-width:720px){.top{gap:8px;flex-wrap:wrap}.demo-label{border:0;padding:0}.workspace{display:block}aside{border-right:0;border-bottom:1px solid #bbb;padding:12px 16px}aside select{align-self:start}nav{display:flex;flex-wrap:wrap;gap:3px;margin:.65rem 0}nav a{font-size:.87rem;padding:.35rem .6rem}.persona{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.5rem 0 0}.persona .text-button{margin:0}.heading{margin:18px 0}.switcher{font-size:.8rem}.rows>li,.section-head{flex-wrap:wrap}main{padding:20px 16px 40px}}
 .workspace>aside{align-self:start;position:sticky;top:0;min-height:calc(100vh - 68px);max-height:100vh;overflow:auto}
 @media(max-width:720px){.workspace>aside{position:static;min-height:0;max-height:none}}
+
+/* Upload topic picker (AL-01) */
+.topic-picker{border:1px solid #bbb;background:#fff;padding:.75rem 1rem;margin:1rem 0;min-width:0}
+.topic-picker legend{font-weight:600;padding:0 .25rem}
+.topic-picker .check{display:flex;align-items:baseline;gap:.55rem;padding:.22rem 0;font-weight:normal}
+.topic-picker input{accent-color:#292929}

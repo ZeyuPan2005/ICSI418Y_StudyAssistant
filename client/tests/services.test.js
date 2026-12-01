@@ -114,3 +114,16 @@ test('reset restores original identity, selected course, seeds and removes demo 
   svc.switchRole('Teacher')
   assert.ok(!svc.deadlines('se',true).some(d => d.id === id))
 })
+
+test('AL-01 demo Topics are validated and selected Topics scope generated quizzes', () => {
+  const { svc, advance } = setup()
+  assert.deepEqual(svc.topics('se').map(topic => topic.id), ['Requirements', 'Acceptance criteria'])
+  assert.throws(() => svc.upload('se', { name: 'topic.pdf', size: 1 }, []), /at least one topic/)
+  assert.throws(() => svc.upload('se', { name: 'topic.pdf', size: 1 }, ['Transactions']), /does not belong/)
+  assert.throws(() => svc.upload('se', { name: 'topic.pdf', size: 1 }, ['Requirements', 'Requirements']), /duplicate/i)
+  const id = svc.upload('se', { name: 'requirements.pdf', size: 1 }, ['Requirements'])
+  advance(2300)
+  const quiz = svc.quiz('se', svc.generate('se', id))
+  assert.ok(quiz.questions.length > 0)
+  assert.ok(quiz.questions.every(question => question.topic === 'Requirements'))
+})
