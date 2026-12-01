@@ -14,13 +14,17 @@ def _client():
         key = os.getenv("OPENAI_API_KEY")
         if not key:
             raise RuntimeError("AI provider is not configured")
-        client = AsyncOpenAI(api_key=key, timeout=float(os.getenv("OPENAI_TIMEOUT_SECONDS", "30")), max_retries=0)
+        options = {"api_key": key, "timeout": float(os.getenv("OPENAI_TIMEOUT_SECONDS", "30")), "max_retries": 0}
+        base_url = os.getenv("OPENAI_BASE_URL")
+        if base_url:
+            options["base_url"] = base_url
+        client = AsyncOpenAI(**options)
     return client
 
 async def extractConcepts(extractedContent):
     content = json.dumps(extractedContent)
     response = await _client().chat.completions.create(
-        model = "gpt-4o-mini",
+        model=os.getenv("OPENAI_CONCEPT_MODEL", "gpt-4o-mini"),
         messages = [{
             "role": "system",
             "content": """
