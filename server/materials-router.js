@@ -5,18 +5,25 @@ const { validateUpload } = require('./material-repository');
 const { validateQuizCandidates } = require('./quiz-validation');
 const mimeByFormat = { PDF: 'application/pdf', PPTX: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', MP3: 'audio/mpeg', WAV: 'audio/wav' };
 
-function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsForCourse = () => [], quizService = null }) {
+function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsForCourse = () => [], topicRepository = null, quizService = null }) {
   const router = express.Router({ mergeParams: true });
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: Number(process.env.MATERIAL_MAX_BYTES || 25 * 1024 * 1024), files: 1, fields: 2 } });
   function actor(req, res, next) { const principal = req.user || req.app.locals.principalResolver?.(req); if (!principal) return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' } }); req.principal = principal; next(); }
   function courseAccess(req, res, next) { if (!authorizeCourse(req.principal, req.params.courseId)) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Course is unavailable.' } }); next(); }
+  async function availableTopics(courseId) { if (topicRepository?.listTopics) return topicRepository.listTopics(courseId); if (repository.listTopics) return repository.listTopics(courseId); return topicsForCourse(courseId); }
+  async function validateTopicSelection(courseId, topicIds) {
+    if (!Array.isArray(topicIds) || topicIds.length === 0 || topicIds.some(topicId => typeof topicId !== 'string' || !topicId.trim()) || new Set(topicIds).size !== topicIds.length) throw Object.assign(new Error('Select one or more valid Course Topics.'), { code: 'INVALID_TOPIC_SELECTION', status: 422 });
+    const topics = await availableTopics(courseId); const valid = new Set(topics.filter(topic => topic.state === 'active').map(topic => topic.topicId || topic.id)); const invalid = topicIds.filter(topicId => !valid.has(topicId));
+    if (invalid.length) throw Object.assign(new Error('One or more selected Topics are unavailable in this Course.'), { code: 'INVALID_TOPIC_SELECTION', status: 422, details: { invalidTopicIds: invalid } });
+    return topicIds;
+  }
   const safe = m => { const { filePath, storageKey, ...publicMaterial } = m; const materialId = m.materialId || m.id; return { ...publicMaterial, materialId, fileUrl: `/api/courses/${m.courseId}/materials/${materialId}/file` }; };
   router.use(actor, courseAccess);
-  router.get('/topics', async (req, res, next) => { try { const items = repository.listTopics ? await repository.listTopics(req.params.courseId) : await topicsForCourse(req.params.courseId); res.json({ data: { items }, page: { nextCursor: null } }); } catch (e) { next(e); } });
+  router.get('/topics', async (req, res, next) => { try { const items = await availableTopics(req.params.courseId); res.json({ data: { items }, page: { nextCursor: null } }); } catch (e) { next(e); } });
   router.get('/', async (req, res, next) => { try { res.json({ data: { items: (await repository.list(req.params.courseId)).map(safe) }, page: { nextCursor: null } }); } catch (e) { next(e); } });
   router.post('/', upload.single('file'), async (req, res, next) => { try {
     const topicIds = JSON.parse(req.body.topicIds || '[]'); const operationId = req.get('Upload-Operation-Id') || randomUUID();
-    validateUpload(req.file, topicIds);
+    validateUpload(req.file, topicIds); await validateTopicSelection(req.params.courseId, topicIds);
     const existing = (await repository.list(req.params.courseId)).find(x => x.operationId === operationId && x.uploaderId === req.principal.userId); if (existing) return res.status(200).json({ data: safe(existing) });
     const material = await repository.put({ courseId: req.params.courseId, uploaderId: req.principal.userId, file: req.file, topicIds, operationId });
     res.status(201).json({ data: safe(material) });

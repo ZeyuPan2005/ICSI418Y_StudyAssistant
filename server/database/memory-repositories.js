@@ -17,7 +17,7 @@ function createMemoryRepositories(seed = {}) {
     async findCourse(id) { return courses.get(id) || null; },
     async createCourse(x) { const value = { ...x, id: x.id || x.courseId }; courses.set(value.id, value); return value; },
     async createMembership(x) { memberships.set(`${x.userId}:${x.courseId}`, { ...x }); return memberships.get(`${x.userId}:${x.courseId}`); },
-    async listTopics(courseId) { return [...topics.values()].filter(x => x.courseId === courseId && x.state !== 'inactive').sort((a, b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
+    async listTopics(courseId) { return [...topics.values()].filter(x => x.courseId === courseId && x.state === 'active').sort((a, b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
     async createTopic(x) { const value = { ...x, id: x.id || x.topicId }; topics.set(value.id, value); return value; },
     async createMaterialAndFileReference(x) { materials.set(x.id, { ...x }); return materials.get(x.id); },
     async getMaterial(id) { return materials.get(id) || null; },
