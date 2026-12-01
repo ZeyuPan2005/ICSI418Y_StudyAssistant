@@ -86,7 +86,10 @@ async def generate_quiz(payload: dict, request: Request):
             raise ValueError("usable converted content is required")
         result = await generateQuiz(payload)
         return {"data": result, "requestId": request_id}
-    except ValueError:
+    except ValueError as error:
+        logger.warning("Quiz validation failed: %s", type(error).__name__)
+        if hasattr(error, "errors"):
+            logger.warning("Validation details: %s", [(e["loc"], e["type"]) for e in error.errors()])
         raise HTTPException(status_code=422, detail="Quiz generation returned invalid content.")
     except Exception:
         logger.exception("Quiz generation failed")
