@@ -42,6 +42,7 @@ function createApp({ aiClient = createAIClient(), repository = null, materialSto
 }
 
 async function startProduction() {
+  require('dotenv').config({ path: require('node:path').join(__dirname, '.env') });
   let connection; let repositories;
   if (process.env.MONGO_URI) { connection = await connectMongo(); await ensureIndexes(connection.db); repositories = createMongoRepositories(connection.db); if (process.env.SEED_DEVELOPMENT_DATA === 'true') await seedRepositories(repositories, seedData()); }
   const app = createApp({ repositories }); const port = Number(process.env.PORT || 9000); const server = app.listen(port, '127.0.0.1', () => console.log(`Express listening on 127.0.0.1:${port}`));
