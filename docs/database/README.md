@@ -17,4 +17,4 @@
 - Reconcile failure when disk bytes succeeded but Atlas metadata failed. Keep sensitive AI/model keys out of MongoDB, source and logs; review any external model disclosure of lecture content.
 - Coordinate whether AI feedback is stored as separate status/version record linked to immutable Result.
 
-**First artifact:** schema/index/seed and repository API proposal, reviewed with all three Backend owners. Do not claim actual Atlas verification until a permitted dev database is connected and exercised.
+**Current evidence:** MongoDB and memory repository implementations, indexes and idempotent fictional seed are present. A live Windows smoke observation reported `database: connected` and persisted records in `study_assistant_dev`; this is a bounded smoke result, not proof of every restart, failure-recovery or NFR condition. Keep any new Atlas verification dated and environment-specific.

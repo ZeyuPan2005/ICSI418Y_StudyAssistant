@@ -12,9 +12,9 @@ You own **three model-facing capabilities**: **Conversion, Quiz Generation, AI F
 
 **Responsibility split:** Backend A owns shared Express-side HTTP client configuration/auth/error mapping; Backend B owns the private Python service and typed Express-side conversion/quiz/feedback client wrappers; Backend C calls the wrappers, not raw Python URLs.
 
-**First delivery:** Python HTTP stub for three `/internal/v1/*` routes with deterministic fixtures, schema/secret validation and safe errors; then test Express → Python HTTP → Express validation/persistence with no secret/answer leak. Develop Material upload/status alongside this; no live model key needed for stub tests.
+**Current implementation:** `ai/main.py` exposes the private FastAPI conversion boundary used by Express; model-facing services validate structured conversion/quiz responses and tests replace SDK clients. The Express material and quiz routes persist only validated results. No live model key is needed for automated stub/mocked checks.
 
-**Important:** Original AD-03 selected predefined topic Question Bank for Phase 1. AI-grounded quiz generation is a **proposed scope change** to resolve the original Milestone 2 US-02 content requirement; record approval and external-model data/cost policy before live model calls.
+**Historical distinction:** Original AD-03 selected a predefined topic Question Bank for Phase 1. The current implementation uses converted material and AI-generated candidates, then Express validation and deterministic grading. This implementation path still requires team scope/contract confirmation and external-model data/cost policy before it can be treated as a formally approved replacement.
 
 ## Local model provider configuration
 

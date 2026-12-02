@@ -1,9 +1,9 @@
 # Requirements Traceability
 
-> **Architecture handoff update (2026-11-24):** The team selected **Express → private Python AI HTTP service → Express validation/persistence** for planned US-01/02/03/05/06 delivery. This document preserves the earlier complete Phase 1 design and predefined Question Bank assumptions. The new [decision log](../team/DECISIONS.md), [private AI protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md) and [team API contract](../contracts/HTTP_API.md) show proposed differences. Reconcile and approve changed requirements/contracts before implementation; no Express/Python/Atlas runtime integration is claimed.
+> **Historical baseline note (2026-11-24 text preserved):** The original traceability wording records the pre-integration plan and predefined Question Bank assumptions. The current implementation is documented in [CURRENT_ARCHITECTURE](../CURRENT_ARCHITECTURE.md) at `a229d3f`; a bounded live Atlas/PDF smoke observation is recorded in the [acceptance matrix](ACCEPTANCE_MATRIX.md). That observation does not change the original requirements or mark criteria accepted.
 
 **Baseline:** [Requirements Baseline v1.2](REQUIREMENTS_BASELINE.md)
-**Status:** Prepared for Review; traces confirmed working requirements without approving architecture proposals
+**Status:** Prepared for Review; traces preserve confirmed requirements without approving architecture proposals. Current code evidence and remaining acceptance gaps are tracked separately.
 **Reviewed:** 2026-11-17; v1.0 evidence was inspected at `5833fc5`, with Task 3 decision implications reviewed against `e310d1b`. M2 provenance is unchanged; Task 4 also inspected original M2/M3 and records the comparison in AD-02.
 **Revision:** v1.2 preserves AD01-D01/D02/D05/D09 and records AD02-D01 through AD02-D06; [AD-01](../design/COMPONENT_ARCHITECTURE.md) and [AD-02](../design/DATA_MODEL.md) remain Prepared for Review.
 
@@ -15,10 +15,10 @@ FR, AC and NFV identifiers are new baseline/planning identifiers. AC scenarios a
 once in the [baseline acceptance criteria](REQUIREMENTS_BASELINE.md#proposed-acceptance-criteria);
 NFV procedures and original conditions are in its [NFR section](REQUIREMENTS_BASELINE.md#non-functional-requirements).
 
-All Phase 1 backend acceptance tests below are **proposed, not implemented or passed**.
-Existing mock tests and browser walkthroughs provide workflow evidence only. Source
-inspection does not prove authentication, real uploads, Atlas persistence, server grading,
-production security or NFR compliance.
+The proposed acceptance procedures below remain the authority for formal story review.
+Implemented server tests, client tests and the reported live smoke path provide partial
+evidence only; they do not prove every original acceptance bullet, production security or
+NFR compliance.
 
 ## Original scope to Phase 1 acceptance
 
@@ -70,20 +70,20 @@ These decisions do not imply semantic analysis or compliance with AI-dependent N
 No new original story, use case or UI number is assigned to authentication or other
 supporting work. Authentication UI and API designs belong to later AD tasks.
 
-## Existing evidence and remaining implementation gap
+## Existing evidence and remaining acceptance gap
 
-The existing [Node service tests](../../client/tests/services.test.js) and
-[Playwright browser tests](../../client/tests/browser.mjs) remain unchanged. The following references
-identify inspectable cases, not future backend test files.
+The existing [server tests](../../server/test/) and [client service/browser tests](../../client/tests/)
+identify inspectable cases. The latest reported server run passed 16/16 and client service tests
+passed 13/13; these results are evidence, not automatic story acceptance.
 
 | Area | Existing evidence | Gap to Phase 1 acceptance |
 | --- | --- | --- |
-| FR-01 | Service test `US-07 and service guards reject cross-course, teacher-only and other-student operations`; role/course navigation in browser tests | Fictional role switching and browser guards must be replaced at the trust boundary by real backend authentication and authorization; registration/hash tests do not exist. |
-| FR-02 | Service case beginning `UC-01 rejects missing, empty and unsupported files`; browser upload/processing flow | File metadata and a timer only; no file bytes or Atlas persistence. |
-| FR-03 | Service case beginning `UC-02 leaves quizzes unchanged on failure`; browser no-content/failure/retry/preview flow | Client fixtures select all course topics; manual association is confirmed but not implemented. No backend Quiz/snapshot persistence; favored coverage is confirmed, exact balancing/ordering remains open. |
-| FR-04 | Service case beginning `UC-03 validates drafts`; browser incomplete answers, reload, simulated interruption and grading | Local storage and synchronous client grading; no server grading, concurrent duplicate handling or real network-recovery proof. |
+| FR-01 | Express authentication, session, membership and role/course tests; Real client login/session mapping | Server authorization is implemented and a live login/course smoke path was reported; full original security/NFR evidence and deployment session behavior remain pending. |
+| FR-02 | Server material/Topic validation tests; reported live PDF upload/conversion and persisted material records | PDF path has bounded live evidence; PPTX/audio coverage, restart/file recovery and all original upload criteria remain pending. |
+| FR-03 | Server Quiz validation/lifecycle tests; reported live PDF-to-Quiz generation and safe preview | Private snapshots and deterministic grading are implemented; source relevance, live provider quality and full acceptance remain pending. |
+| FR-04 | Server Attempt/Result tests; reported live submission and persisted Result | Draft revisions, duplicate protection and Result privacy are implemented; restart and network-interruption proof remains pending. |
 | FR-05 | Service case beginning `UC-04 saves distinct quiz and attempt`; browser linked-practice/return/perfect-score flow | Original-object comparison exists locally; persisted backend invariants, 1-10 practice bounds and empty-bank cases need tests. |
-| FR-06 | Service case beginning `UC-05 validates dates`; browser validation, day boundaries, edits/removal and both Student views | Calendar behavior is demonstrated locally; no protected writes, shared database or agreed deployment timezone. |
+| FR-06 | Server deadline authorization/date-boundary tests; course timezone and 0–7 logic are implemented | No live Teacher deadline create/edit/delete and Student refresh evidence is recorded yet; Atlas smoke dataset contained zero deadlines. |
 | FR-07 | US-07 service case; browser UI-01T expansion, drafts exclusion and unassigned-course denial | No protected teacher result API or real accounts. |
 | Prototype regression | Seventh service test covers reset; browser tests cover navigation, reload, keyboard operation and narrow-screen dashboard | Demo reset remains a test/development control, not a new production business requirement. Real-auth entry flows still need design. |
 

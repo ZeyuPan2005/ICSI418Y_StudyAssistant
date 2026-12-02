@@ -1,10 +1,12 @@
 # Documentation hub — Study Assistant
 
-This is the **single entry point** for team onboarding. Read **shared handoff**, then **your role folder**. Full design documents are preserved under `design/` for targeted consultation, not mandatory end-to-end reading.
+This is the **single entry point** for team onboarding. Read the **current architecture and known-issues register**, then the **shared handoff** and **your role folder**. Full design documents are preserved under `design/` for targeted consultation, not mandatory end-to-end reading.
 
-**Current goal:** US-01 Material Upload · US-02 material-grounded Quiz Generation · US-03 Quiz Submission/Grading · US-05 Teacher Deadlines · US-06 Upcoming Alerts. All five must meet their original acceptance criteria before claiming **5/7 (71.4%)**. US-04/07 are out of the current target, not deleted from MVP.
+**Current baseline:** `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`. The React Demo/Real client, Express backend, private Python FastAPI service and MongoDB/memory repositories are implemented. All five selected stories must still meet their original acceptance criteria before claiming **5/7 (71.4%)**. US-04/07 remain original MVP stories, not deleted from MVP.
 
-**Selected architecture:** **React → Express → private Python AI service (HTTP) → Express validation/persistence → React**. Python handles Conversion, AI Quiz and explanatory AI Feedback; Express is the only browser-facing API and the only application service writing Atlas. Source-grounded AI is a new implementation direction that differs from the historical predefined-bank Phase 1 design. The actual backend and AI service are **not implemented**; many wire fields and operational settings still need team sign-off.
+**As-built architecture:** **React → Express → private Python AI service (HTTP) → Express validation/persistence → React**. Python handles conversion and AI candidates; Express is the only browser-facing API and the only application service writing Atlas. Historical predefined-bank design documents remain unchanged. Proposed wire details and operational settings still need team sign-off where marked.
+
+**Current views:** [Current architecture](CURRENT_ARCHITECTURE.md) · [Known issues](KNOWN_ISSUES.md) · [Startup instructions](../README.md#run-the-local-services)
 
 ## Everyone reads first
 

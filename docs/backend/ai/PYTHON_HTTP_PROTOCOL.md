@@ -1,19 +1,19 @@
 # Private HTTP protocol — Express ↔ Python AI service
 
-**Status:** implementation handoff **proposal v0.2**. **Architecture fixed:** private HTTP call from Express to a separate Python process; wire fields, framework, limits and operational parameters require A/B/C sign-off. This is **not** a browser-facing API. Backend B implements this protocol; Backend A supplies shared HTTP client configuration/security; Backend B owns Python endpoints and Express-side typed client wrappers; Backend C invokes these wrappers.
+**Status:** implementation handoff **proposal v0.2 with an as-built local path**. **Architecture fixed:** private HTTP call from Express to a separate Python process; wire fields, framework, limits and operational parameters still require A/B/C sign-off. This is **not** a browser-facing API. Backend B implements the Python endpoints; Backend A supplies shared HTTP client configuration/security; Backend C invokes typed wrappers.
 
 ## Local processes and network
 
 | Process | Role | Suggested local binding |
 | --- | --- | --- |
 | React/Vite | public UI dev server / proxy | existing `localhost:5173` |
-| Node/Express | only browser-facing authenticated application API | proposed `localhost:9000`; route prefix `/api` |
-| Python AI service | **private** conversion, quiz and feedback compute | proposed `127.0.0.1:8001`, no public port exposure |
+| Node/Express | only browser-facing authenticated application API | `localhost:9000`; route prefix `/api` |
+| Python AI service | **private** conversion, quiz and feedback compute | `127.0.0.1:8001`, no public port exposure |
 | Atlas | shared persistent data | Database team controlled nonproduction project |
 
-`9000` and `8001` are provisional development ports, **not** deployed endpoints or implemented services. Vite proxies `/api` → Express, and Express calls Python via `AI_INTERNAL_BASE_URL` such as `http://127.0.0.1:8001`. Python must not be exposed via Vite proxy, CORS wildcard, browser JS or a public tunnel. Cross-host deployment requires private TLS/network and service-to-service authentication review.
+`9000` and `8001` are local development ports, not deployment guarantees. Vite proxies `/api` → Express, and Express calls Python via `AI_INTERNAL_BASE_URL` such as `http://127.0.0.1:8001`. Python must not be exposed via Vite proxy, CORS wildcard, browser JS or a public tunnel. Cross-host deployment requires private TLS/network and service-to-service authentication review.
 
-**Recommended transport:** FastAPI + Uvicorn in a dedicated Python environment (version/packages frozen before code), with Node.js `fetch` / Undici or an equivalent Node-compatible HTTP client in Express; libraries not yet installed/committed. Express owns `AI_INTERNAL_BASE_URL`, `AI_INTERNAL_SHARED_KEY` and outbound request timeout config. Python owns the matching service key and model provider keys. Missing keys fail startup, never silently disable internal auth.
+**As-built transport:** FastAPI + Uvicorn in the `icsi418y` environment, called by the Node `fetch` client. Express owns `AI_INTERNAL_BASE_URL`, `AI_INTERNAL_SERVICE_KEY` and outbound timeout configuration. Python owns the matching service key and model provider keys. Missing keys fail closed for internal requests; exact wire fields and operational limits remain review proposals.
 
 ## Shared headers and failure envelope
 

@@ -3,6 +3,7 @@
 This directory contains the integrated Express application. It exposes protected Auth,
 Course, Materials, Quiz/Attempt/Result and Deadline routes, stores file bytes under a
 server-owned directory, and calls the private Python service through `server/ai-client.js`.
+The current baseline is `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`.
 
 ## Local setup
 
@@ -15,6 +16,10 @@ $env:AI_INTERNAL_SERVICE_KEY = 'development-only-change-me' # Must match the Pyt
 $env:PUBLIC_ORIGIN = 'http://localhost:5173'
 node server.js
 ```
+
+`server.js` loads `server/.env` at executable startup only. Importing `createApp()` for
+automated tests does not inject production-style environment values. Keep Mongo, service
+and provider credentials in that ignored local file.
 
 From the repository root, the Python service requires its own environment and dependencies:
 
@@ -47,8 +52,8 @@ npm test
 
 Tests cover the typed AI client, protected materials boundary, Auth/Course/Deadline behavior,
 Quiz generation and private snapshots, Attempt revisions, deterministic grading and Result
-privacy using memory repositories and mocked AI. They do not prove Atlas, production auth or
-live model behavior.
+privacy using memory repositories and mocked AI. They do not prove all Atlas restart cases,
+production deployment auth or live model quality.
 
 ## Backend C learning workflow
 
@@ -86,4 +91,6 @@ one Result per submitted Attempt. `memory-repositories.js` supports tests withou
 Set `MONGO_URI` and `MONGO_DB_NAME` only for an authorized nonproduction smoke test; no
 credentials belong in source. Atlas startup does not seed arbitrary databases. Set
 `SEED_DEVELOPMENT_DATA=true` only for a dedicated fictional-data development database. Atlas
-verification is separate from the automated memory tests.
+verification is separate from the automated memory tests. A reported Windows smoke run
+observed connected `study_assistant_dev` data and one PDF-to-Quiz-to-Result slice; see
+[current architecture](../docs/CURRENT_ARCHITECTURE.md) and [known issues](../docs/KNOWN_ISSUES.md).

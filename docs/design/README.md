@@ -1,6 +1,6 @@
 # Detailed design references
 
-These are the original full Phase 1 AD documents; **read only role-relevant sections**. See [role-based reading guide](../README.md) and [new decisions](../team/DECISIONS.md) for selected Express ↔ private Python AI HTTP architecture.
+These are the original full Phase 1 AD documents; **read only role-relevant sections**. See the [current architecture](../CURRENT_ARCHITECTURE.md), [known issues](../KNOWN_ISSUES.md), [role-based reading guide](../README.md) and [new decisions](../team/DECISIONS.md) for the as-built Express ↔ private Python AI HTTP architecture.
 
 - [AD-01 Component Architecture](COMPONENT_ARCHITECTURE.md)
 - [AD-02 Data Model](DATA_MODEL.md)

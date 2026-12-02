@@ -8,5 +8,5 @@
 
 **Do not own:** AI SDK, quiz generation prompts, grading, attempt state, Mongo schema in isolation.
 
-**First delivery:** working config + safe server startup and local proxy; followed by auth/me/assigned Courses with Backend A↔Database tests. Deadlines after that. Choose G-01/02/03/12/13/14 in AD-04 before affected code. 
+**Current implementation:** Express startup, health, local proxy assumptions, session/authentication, assigned Courses, CSRF/Origin checks and Teacher deadline CRUD are present. Mongo mode connects and seeds only when explicitly configured; memory repositories remain the test/local fallback. Full live acceptance and NFR evidence are tracked separately.
 **Integration handshake:** provide `requireUser` / `requireCourseRole` middleware contract and User/Course DTO to B/C/Frontend. All routes continue to validate ownership. Course timezone is configured per offering; day 0 through +7 Upcoming, +8 future visible unmarked, past hidden from Students.

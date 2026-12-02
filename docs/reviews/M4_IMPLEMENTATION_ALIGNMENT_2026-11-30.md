@@ -2,7 +2,7 @@
 
 **Review date:** 2026-11-30  
 **Status:** Documentation-only working audit; **not** team approval, implementation acceptance, or a replacement for submitted reports.  
-**Backend and frontend baseline:** `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`, after Backend C PR #8 and Frontend PR #9 merged. PR #9 head was `336d04a731ab6cf433c75d787ddded63ea16304c`; its merge commit is `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`.
+**Backend and frontend baseline:** Backend C PR #8 and Frontend PR #9 are merged. The current documentation-consolidation baseline is `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`; PR #9's merge commit remains `ac4ec6821f701bd92d2e00c4e9a0fba701924a81`. The startup-only dotenv fix is included in `a229d3f`.
 **Change boundary:** This review documents observed differences. It does not authorize a scope change, rewrite AD-01 through AD-04, or prove a live deployment.
 
 ## 1. Sources and precedence
@@ -35,13 +35,13 @@ The selected delivery target is **US-01, US-02, US-03, US-05 and US-06**: 5 of 7
 
 | ID | Finding | Classification | Next action / owner |
 | --- | --- | --- | --- |
-| AL-01 | AD-01/AD-02 require a manually selected predefined Course Topic (multiple allowed) and server validation of all Topic/course associations. The current AL-01 implementation provides manual Real-mode selection and server-side active Course Topic validation before persistence. | **Implementation completed; acceptance evidence pending** | Automated valid/invalid Topic tests pass. Still perform the real-mode browser walkthrough and approved persistent-environment verification before accepting US-01. |
+| AL-01 | AD-01/AD-02 require a manually selected predefined Course Topic (multiple allowed) and server validation of all Topic/course associations. The current implementation provides manual Real-mode selection and server-side active Course Topic validation before persistence. | **Implemented; bounded live evidence recorded** | Automated valid/invalid Topic tests and a reported live PDF/Atlas smoke path exist. Full original US-01 acceptance and all failure/restart cases remain pending. |
 | AL-02 | Historical AD documents use a predefined Question Bank and explicitly exclude semantic extraction. The selected M4 code path uses Python PDF/PPTX/audio conversion and AI-generated candidates from converted content, with Express-owned validation and deterministic scoring. | **Implementation departure requiring team scope/contract confirmation** | Discuss and record approval/rejection of D-M4-03/04; update design baseline **after** approval. Live material/question relevance is not proven by a valid sourceRefs schema. |
 | AL-03 | Proposed HTTP contract lists `GET /api/courses/:courseId/topics`; current Express/React path is `GET /api/courses/:courseId/materials/topics`. | **As-built API contract divergence** | Record as-built path; decide whether to adopt it formally or add the originally proposed route. Avoid claiming both exist. |
 | AL-04 | Some proposed API routes/DTO properties are not currently implemented, including upload-operation lookup, `/api/me/results`, `/api/attempts/:attemptId/result`, optional AI feedback, and Material `quizEligibility`. | **Proposed / deferred surface** | Keep them explicitly deferred and avoid writing clients or demo scripts assuming they exist. |
 | AL-05 | M3 ERD business rule says a retake stores only the newest score. AD-02/03 and current merged backend instead use one Attempt per Quiz with immutable Results; a new intentional generation creates another Quiz. | **Historical design evolution** | Keep M3 text intact; describe current no-retake-on-same-Quiz policy in M4 report. Team to decide if retakes are needed beyond M4. |
 | AL-06 | M3 suggested red overdue / green-yellow-orange deadline cues. Later AD decisions and merged Backend A hide past deadlines from Students and define Upcoming by course-local day 0 through +7. | **Historical UI vs later policy** | Keep M3 mockup intact. Note change since M3 in M4 report; if colors are desired, seek explicit agreement. |
-| AL-07 | Automated memory-repository / mocked-AI tests and the Demo browser walkthrough have been reported, but there is no verified live Atlas + Python + OpenAI full-browser exercise in the checked evidence. | **Acceptance evidence missing** | Run real-environment or approved test-substitute smoke tests; record exact environment, Git SHA, artifacts and failure cases. Never label these five stories Fully Accepted solely because tests/build pass. |
+| AL-07 | Automated memory-repository / mocked-AI tests and the Demo browser walkthrough are reported. A live Windows PDF-to-Quiz-to-Result path with connected Atlas records was also reported, but it is not a complete live OpenAI/browser/NFR exercise. | **Acceptance evidence partial** | Record exact environment, Git SHA and artifacts for a repeatable full real-mode run. Never label the five stories Fully Accepted solely because tests/build or one smoke path pass. |
 | AL-08 | Proposed AD-03 HTTP error/retry schema includes retry metadata/request IDs that the present Express error middleware does not consistently emit. | **Contract detail awaiting freeze** | Document actual envelope separately; decide exact retry semantics and add recovery/error tests before advertising the full proposal. |
 
 ## 4. Architectural reconciliation
@@ -50,7 +50,7 @@ The selected delivery target is **US-01, US-02, US-03, US-05 and US-06**: 5 of 7
 
 **Historical AD path:** AD-01–04 describe a narrower predefined-Question-Bank Phase 1. These remain informative for requirement decisions and historical alternatives, but their old “not implemented” document-control statements refer to their preparation date; check the newer implementation audit for current code status.
 
-**Persistence:** Merged repositories provide MongoDB and memory implementations for quiz/attempt/result operations; in-memory test success does not prove Atlas transactions, file durability or restart recovery in a separate process. A real nonproduction Atlas exercise and protected file-path review are still needed.
+**Persistence:** Merged repositories provide MongoDB and memory implementations for quiz/attempt/result operations. A live smoke observation reported one connected Atlas development dataset, but in-memory test success and one run do not prove all Atlas transactions, file durability or restart recovery in a separate process.
 
 ## 5. NFR evidence still required (original Milestone 2)
 
@@ -81,6 +81,6 @@ These are the original targets; do not replace them with passing unit-test count
 
 ## 7. Practical next action
 
-PR #9 is now merged. The next separate implementation task may perform a **small code-specific fix** for AL-01 (manual Topic selection + authoritative Course Topic validation), then run the real-mode browser and approved environment tests. Record outcomes in [ACCEPTANCE_MATRIX.md](../requirements/ACCEPTANCE_MATRIX.md). Keep the original submitted reports and historical AD documents unchanged except for dated navigation notes.
+PR #9 and the AL-01 Topic validation work are merged. The next task should collect missing real-mode, restart, NFR and story-level evidence rather than redesigning the historical AD documents. Record outcomes in [ACCEPTANCE_MATRIX.md](../requirements/ACCEPTANCE_MATRIX.md) and [KNOWN_ISSUES.md](../KNOWN_ISSUES.md). Keep the original submitted reports and historical AD documents unchanged except for dated navigation notes.
 
 *This is a documentation review, not approval of any unfinished behavior or an assertion of team consensus.*

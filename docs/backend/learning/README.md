@@ -11,6 +11,6 @@ You own **learning-domain business state and HTTP routes**, not model integratio
 
 **Own:** request generation orchestration, invoke B's AI Quiz provider from within Express, validate **exactly 10 distinct** questions grounded in the converted material, create immutable snapshot and safe preview, Start the one Draft, revision checked saves, full submit validation, deterministic option grading, one Result per Attempt. For AI feedback: invoke B's model adapter **after** score persistence, without changing submitted answers/grade.
 
-**First delivery:** pure scoring and question/answer schema validation tests, a DTO agreement with B/Database, then create-and-preview via a fake AI gateway. Do not wait for real model credentials to exercise the workflow.
+**Current implementation:** scoring, question/answer validation, Quiz snapshot creation, safe previews, Attempt revisions, deterministic submission and Result retrieval are present and covered by memory/mocked tests. Material-based generation uses the shared Express AI client; live provider relevance and full persistent acceptance remain open.
 
 **Do not:** let an AI model decide final score, expose correct option IDs in preview, overwrite a Result after late AI feedback, or silently switch to Demo if the model is unavailable.

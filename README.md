@@ -4,19 +4,22 @@ ICSI 418Y Software Engineering team project. Study Assistant supports lecture ma
 
 ## Project status
 
-- **Working now:** React/Vite **Demo** using fictional accounts, predefined questions, client-side grading and browser-local state. Its tests prove Demo behavior only.
-- **Planned, not implemented:** Express application backend, real authentication/course permissions, MongoDB Atlas persistence, real lecture uploads, server-side grading, and the **separate private Python AI HTTP service**.
-- **Current implementation target:** **US-01, US-02, US-03, US-05, US-06** (five of seven original MVP user stories). A story is Complete only after all its original acceptance criteria are verified. US-04 and US-07 remain later work.
-- **Architecture choice:** React calls **Express**; Express authorizes, calls **private Python AI HTTP endpoints** for Conversion, Quiz Generation and optional explanatory Feedback, validates model outputs, persists via Atlas repositories, then responds to React. The earlier Phase 1 predefined-question-bank approach is preserved as design history, **not the intended implementation for US-02**.
+- **Current baseline:** `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`. React/Vite Demo and Real API modes, Express, the private Python FastAPI service and MongoDB/memory repositories are present.
+- **As-built path:** React calls Express; Express authenticates and authorizes, stores protected material metadata/bytes, calls Python privately for conversion and quiz candidates, validates outputs, persists snapshots/Attempts/Results and returns safe DTOs. Python never serves the browser, writes MongoDB or grades submissions.
+- **Evidence status:** A live Windows smoke observation reported connected Atlas health and a PDF-to-Quiz-to-Result flow with records in `study_assistant_dev`. Automated regression evidence is mainly memory/mocked or Demo-based. The original acceptance criteria and NFRs are not all verified, so no selected story is declared Complete here.
+- **Current implementation target:** **US-01, US-02, US-03, US-05, US-06** (five of seven original MVP user stories). US-04 and US-07 remain original MVP stories and are incomplete in Real Mode.
+- **Historical boundary:** The earlier Phase 1 predefined-question-bank design remains preserved in AD-01 through AD-04 and M3 records. It is not silently replaced by the current material-grounded AI path.
 
 **Start here: [Team documentation and role-specific reading guide](docs/README.md).** Read the shared handoff first, then your responsibility folder. The older AD-01–04 are detailed references, **not required cover-to-cover reading for everybody**.
+
+See the [current architecture](docs/CURRENT_ARCHITECTURE.md) and [known-issues register](docs/KNOWN_ISSUES.md) for the as-built view, evidence boundaries and open work.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| [client/](client/) | Runnable React/Vite Demo; future real API client |
-| [server/](server/README.md) | Node/Express integration server with Auth/Course/Deadline and Materials boundaries |
+| [client/](client/) | Runnable React/Vite Demo and Real API client |
+| [server/](server/README.md) | Node/Express integration server with Auth/Course/Deadline, Materials and Quiz boundaries |
 | [docs/](docs/README.md) | Role-first onboarding, HTTP/AI/persistence contracts, requirements and design references |
 | [legacy/](legacy/README.md) | Historical AutoNote experiments; **not** the approved Python AI service |
 | [.gitignore](.gitignore) | Ignore environment files and generated artifacts |
@@ -34,17 +37,40 @@ ICSI 418Y Software Engineering team project. Study Assistant supports lecture ma
 
 The central cross-service agreement is [Express ↔ Python AI HTTP protocol](docs/backend/ai/PYTHON_HTTP_PROTOCOL.md). The [decision register](docs/team/DECISIONS.md) separates selected architectural choices from proposed transport details.
 
-## Run the current frontend Demo
+## Run the local services
 
-**Requirements:** Node.js 22.12+ and npm. From the repository root:
+**Requirements:** Node.js 22.12+, npm, and the `icsi418y` Conda environment for Python. Use three terminals. The Express process loads `server/.env` only when `server.js` starts; keep credentials in that ignored file.
 
-```sh
+### Express
+
+```powershell
+cd server
+npm ci
+node server.js
+```
+
+The configured local ports are Express `9000`, Python `8001` and Vite `5173`. For Atlas mode, set `MONGO_URI`, `MONGO_DB_NAME=study_assistant_dev` and `SEED_DEVELOPMENT_DATA=true` in local `server/.env`. Fictional development accounts are documented in [server/README.md](server/README.md).
+
+### Python AI service
+
+```powershell
+conda activate icsi418y
+$env:AI_INTERNAL_SERVICE_KEY = '<same-development-key-as-server-env>'
+python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001
+```
+
+Set `OPENAI_API_KEY` and optional `OPENAI_BASE_URL`, model and timeout variables only for an authorized live provider call. Automated tests use mocks.
+
+### React
+
+```powershell
 cd client
 npm ci
+$env:VITE_API_MODE = 'real'
 npm run dev
 ```
 
-Open the local address printed by Vite. Running the **Demo** does not require Express, Atlas or Python. Choose a Student or Teacher Demo role; uploaded files, quiz questions, grades and deadlines are simulated and stored locally, not on the server.
+For Demo Mode, omit `VITE_API_MODE=real`; the frontend uses fixtures and browser-local state and does not require Express, Atlas or Python. Real Mode proxies `/api` to Express and never falls back to Demo data on an API error.
 
 ## Test the existing frontend Demo
 
@@ -56,7 +82,7 @@ npm run build
 npm run test:browser
 ```
 
-These verify **Demo** behavior, not the future backend. Browser tests default to Edge; `BROWSER_PATH` can select a compatible Chromium executable. Test screenshots are generated in ignored `client/test-results/screens/`.
+These primarily verify **Demo** behavior and do not prove Atlas durability, live AI relevance or full Real-mode acceptance. Browser tests default to Edge; `BROWSER_PATH` can select a compatible Chromium executable. Test screenshots are generated in ignored `client/test-results/screens/`.
 
 ## Development collaboration
 

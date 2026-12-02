@@ -1,6 +1,6 @@
 # AI ↔ Express contract — Python HTTP sidecar
 
-**Architecture decision:** Express calls an **independently running private Python AI service over HTTP**, receives structured data, then Express validates, applies business rules, persists and answers React. This **transport choice is selected** for the team handoff; the actual endpoints and schemas below are **proposed v0.2** until A/B/C/Database/Frontend review. No server or Python service is currently implemented.
+**Architecture decision:** Express calls an **independently running private Python AI service over HTTP**, receives structured data, then Express validates, applies business rules, persists and answers React. This **transport choice is selected** for the team handoff; the actual endpoints and schemas below remain **proposed v0.2** until A/B/C/Database/Frontend review. The current repository contains the Express client and Python FastAPI implementation path; this document does not claim formal contract approval or complete live provider acceptance.
 
 **Owners:** Backend A provides Express bootstrap, auth/session, course authorization, shared Express-to-Python HTTP client configuration and generic error mapping; Backend B owns Express Material APIs, typed Python client wrappers, file processing and the private Python AI service; Backend C owns Express Quiz/Attempt/Result APIs, calls those wrappers, validates answers and deterministically grades; Database owns persistence and unique constraints. The Python process never connects directly to MongoDB and never accepts requests from the browser.
 

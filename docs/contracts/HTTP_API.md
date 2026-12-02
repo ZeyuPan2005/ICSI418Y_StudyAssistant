@@ -2,7 +2,7 @@
 
 **Two separate HTTP boundaries:** This file documents **React → Express** only. Express calls a **private Python AI HTTP service** using the [internal wire protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md); Python is not a browser API. All Python outputs return to Express for validation and persistence.
 
-**Status (2026-11-30):** mixed **implemented/proposed/deferred** interface inventory, not a fully team-approved contract. Backend A/B/C, repositories and React real-mode API calls are merged on `main` at `ac4ec6821f701bd92d2e00c4e9a0fba701924a81` (PR #9 merge). **Scope:** US-01/02/03/05/06. Compare the endpoint inventory below with actual `server/` routers before integration. This page does not automatically override historical [AD-03](../design/API_CONTRACT.md). See the [alignment audit](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md).
+**Status (2026-12-01):** mixed **implemented/proposed/deferred** interface inventory, not a fully team-approved contract. Backend A/B/C, repositories and React real-mode API calls are present on `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`. **Scope:** US-01/02/03/05/06. Compare the endpoint inventory below with actual `server/` routers before integration. This page does not automatically override historical [AD-03](../design/API_CONTRACT.md). See the [alignment audit](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md) and [current architecture](../CURRENT_ARCHITECTURE.md).
 
 ## Common conventions to approve
 
@@ -15,7 +15,7 @@
 
 ## Owner and endpoint inventory
 
-**Inventory rule:** Routes labeled Implemented are present on the merged backend baseline, **not** proof of a live browser/Atlas/AI acceptance test. `Proposed/deferred` paths must not be called by the real-mode client. For materials Topic IDs, authoritative validation against the requested Course is still a known gap.
+**Inventory rule:** Routes labeled Implemented are present on the current backend baseline, **not** proof of every original acceptance criterion. `Proposed/deferred` paths must not be called by the real-mode client. Materials Topic IDs are authoritatively checked against active Topics for the requested Course; broader live evidence and acceptance remain tracked separately.
 
 | Owner | Method | Endpoint | Permission / purpose |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ There is **no browser → AI model** endpoint. Express authenticates/authorizes,
 `Result`: `{resultId,quizId,attemptId,score,total,feedback:[{snapshotQuestionId,chosenOptionId,correctOptionId,correct}]}`.
 `Deadline`: `{deadlineId,courseId,title,type,dueDate,upcoming}` (server derives `upcoming`).
 
-- Upload: multipart `file` actual bytes + JSON-encoded `topicIds`. Real mode requires one or more manually selected Topics. The upload router resolves trusted active Topics for the requested Course and rejects empty, unknown, inactive, duplicate or cross-course IDs before material persistence. A successful material upload stores **real bytes and metadata** in the selected adapter, not successful AI conversion. `conversionStatus` transitions include `notStarted`, `processing`, `ready` and `failed`. Real browser/Atlas evidence for AL-01 remains pending.
+- Upload: multipart `file` actual bytes + JSON-encoded `topicIds`. Real mode requires one or more manually selected Topics. The upload router resolves trusted active Topics for the requested Course and rejects empty, unknown, inactive, duplicate or cross-course IDs before material persistence. A successful material upload stores **real bytes and metadata** in the selected adapter, not successful AI conversion. `conversionStatus` transitions include `notStarted`, `processing`, `ready` and `failed`. A live PDF workflow and Atlas record observation have been reported; full AL-01 acceptance evidence remains bounded by the evidence register.
 - Processing: explicit synchronous `POST .../process` is **implemented**. It calls the private Python conversion service; timeout, retry-after-failure, live-audio latency and durable state handling need end-to-end verification. There is **no demonstrated background queue**.
 - Generate: requires authorized material and converted content; request body `{}` plus reviewed operation ID. Returns ten distinct validated **Quiz snapshots** with safe preview. **No Attempt until Start.** If conversion/model/validation fails, no partial Quiz. Actual questions must be grounded in source content; a predefined-bank fallback must never be mislabeled AI.
 - Start: `POST /api/quizzes/:quizId/attempts` body `{}` → one Draft, repeated Start returns same Draft.

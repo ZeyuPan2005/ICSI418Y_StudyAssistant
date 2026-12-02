@@ -2,6 +2,8 @@
 
 > **Architecture handoff update (2026-11-24):** The team selected **Express → private Python AI HTTP service → Express validation/persistence** for planned US-01/02/03/05/06 delivery. This document preserves the earlier complete Phase 1 design and predefined Question Bank assumptions. The new [decision log](../team/DECISIONS.md), [private AI protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md) and [team API contract](../contracts/HTTP_API.md) show proposed differences. Reconcile and approve changed requirements/contracts before implementation; no Express/Python/Atlas runtime integration is claimed.
 
+> **Current implementation note (2026-12-01):** This requirements baseline remains the authority for original M2 stories and NFRs. The integrated code and bounded live smoke evidence are described in [CURRENT_ARCHITECTURE](../CURRENT_ARCHITECTURE.md) and [ACCEPTANCE_MATRIX](ACCEPTANCE_MATRIX.md); they do not revise the original requirements or mark them accepted.
+
 | Document control | Value |
 | --- | --- |
 | Version | 1.2 |
@@ -31,8 +33,9 @@ This document defines required outcomes. The [traceability matrix](REQUIREMENTS_
 connects them to existing screens and proposed tests; the [architecture plan](../archive/ARCHITECTURE_PLAN.md)
 organizes subsequent design work. The [AD-01 component design](../design/COMPONENT_ARCHITECTURE.md)
 and [AD-02 data model](../design/DATA_MODEL.md) are prepared for review, distinguishing confirmed
-decisions from proposals. None of these documents implements a backend or finalizes schemas,
-API routes, authentication mechanisms or deployment details.
+decisions from proposals. At the time this baseline was prepared, these documents did not
+implement a backend or finalize schemas, API routes, authentication mechanisms or deployment
+details; the later as-built state is recorded separately.
 
 ## Requirements authority and provenance
 
@@ -63,7 +66,7 @@ IDs, source/decision, acceptance impact and baseline version in a reviewed chang
 
 | State | Scope and limitations |
 | --- | --- |
-| Current implementation | React/Vite frontend, fictional profiles, local-storage state, metadata-only file selection, timer-based readiness, predefined quiz/practice banks and browser-side grading/access checks. No real registration, backend API, Atlas persistence, server file storage or AI integration exists. |
+| Historical prototype snapshot (pre-M4) | React/Vite frontend, fictional profiles, local-storage state, metadata-only file selection, timer-based readiness, predefined quiz/practice banks and browser-side grading/access checks. No real registration, backend API, Atlas persistence, server file storage or AI integration existed in that snapshot. See [CURRENT_ARCHITECTURE](../CURRENT_ARCHITECTURE.md) for the later as-built implementation. |
 | Phase 1: Core MVP, approved | React/Vite + Node.js/Express + MongoDB Atlas + protected local server file storage + deterministic backend question bank/topic matching. Persist real materials, quizzes, attempts, results and deadlines. All core workflows must work without external AI services or Python/AutoNote. |
 | Phase 2: AI enhancement, potential | Evaluate selected Whisper transcription, structured notes, AI quiz generation and other validated lecture processing behind a replaceable interface. Candidates are not commitments that every legacy module will be integrated. |
 

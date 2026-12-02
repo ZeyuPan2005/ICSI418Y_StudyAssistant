@@ -2,7 +2,7 @@
 
 **Decided boundary:** One browser-facing Node/Express server + one **private Python AI HTTP service**. The three Backend people own different modules, **not** three public servers. [Exact private protocol](ai/PYTHON_HTTP_PROTOCOL.md).
 
-There is **one application backend** (planned Node.js/Express modular monolith). The three backend members own **different interfaces**, not three unrelated HTTP servers.
+There is **one application backend** (implemented Node.js/Express modular monolith). The three backend members own **different interfaces**, not three unrelated HTTP servers. The private Python service is a separate process used by Express for conversion and AI candidates.
 
 | Owner | Your folder | What you expose to others |
 | --- | --- | --- |
