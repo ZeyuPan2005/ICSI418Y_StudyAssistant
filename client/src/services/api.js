@@ -4,28 +4,69 @@ export class ApiError extends Error {
 
 export function createApiClient({ baseUrl = '', fetchImpl = fetch } = {}) {
   let csrfToken = null
-  async function request(path, { method = 'GET', body, headers = {}, formData = false } = {}) {
-    const stateChanging = !['GET', 'HEAD', 'OPTIONS'].includes(method)
-    if (stateChanging && !csrfToken) {
-      const csrf = await fetchImpl(`${baseUrl}/api/auth/csrf`, { credentials: 'include' })
-      if (!csrf.ok) throw new ApiError('Unable to initialize request protection.', { status: csrf.status, code: 'CSRF_BOOTSTRAP_FAILED' })
-      csrfToken = (await csrf.json()).data?.csrfToken
+  let epoch = 0
+  let authBusy = false
+  let csrfPending = null
+  function assertEpoch(expected) {
+    if (expected !== epoch) throw new ApiError('The session changed. Please retry in your current session.', { code: 'SESSION_CHANGED' })
+  }
+  async function initializeCsrf(expected) {
+    if (!csrfPending) {
+      const pending = (async () => {
+        const response = await fetchImpl(`${baseUrl}/api/auth/csrf`, { credentials: 'include' })
+        if (!response.ok) throw new ApiError('Unable to initialize request protection.', { status: response.status, code: 'CSRF_BOOTSTRAP_FAILED' })
+        const token = (await response.json()).data?.csrfToken
+        assertEpoch(expected)
+        if (!token) throw new ApiError('Unable to initialize request protection.', { code: 'CSRF_BOOTSTRAP_FAILED' })
+        csrfToken = token
+      })()
+      csrfPending = pending
+      // Clear only this flight; the cookie-setting response must settle before auth changes.
+      pending.finally(() => { if (csrfPending === pending) csrfPending = null }).catch(() => {})
     }
-    const requestHeaders = { ...headers }
-    if (stateChanging && csrfToken) requestHeaders['X-CSRF-Token'] = csrfToken
-    if (!formData && body !== undefined) requestHeaders['Content-Type'] = 'application/json'
-    const response = await fetchImpl(`${baseUrl}${path}`, { method, credentials: 'include', headers: requestHeaders, body: formData ? body : body === undefined ? undefined : JSON.stringify(body) })
-    let payload = null
-    try { payload = await response.json() } catch { /* Empty 204 responses are valid. */ }
-    if (response.status === 403 && payload?.error?.code === 'CSRF_REJECTED') csrfToken = null
-    if (!response.ok) throw new ApiError(payload?.error?.message || `Request failed with status ${response.status}.`, { status: response.status, code: payload?.error?.code || 'API_ERROR', details: payload?.error?.details || null })
-    return payload
+    await csrfPending
+    assertEpoch(expected)
+  }
+  async function performRequest(path, { method = 'GET', body, headers = {}, formData = false } = {}, expected = epoch) {
+    assertEpoch(expected)
+    try {
+      const stateChanging = !['GET', 'HEAD', 'OPTIONS'].includes(method)
+      if (stateChanging && !csrfToken) await initializeCsrf(expected)
+      assertEpoch(expected)
+      const requestHeaders = { ...headers }
+      const sentToken = csrfToken
+      if (stateChanging && sentToken) requestHeaders['X-CSRF-Token'] = sentToken
+      if (!formData && body !== undefined) requestHeaders['Content-Type'] = 'application/json'
+      const response = await fetchImpl(`${baseUrl}${path}`, { method, credentials: 'include', headers: requestHeaders, body: formData ? body : body === undefined ? undefined : JSON.stringify(body) })
+      let payload = null
+      try { payload = await response.json() } catch { /* Empty 204 responses are valid. */ }
+      assertEpoch(expected)
+      if (response.status === 403 && payload?.error?.code === 'CSRF_REJECTED' && csrfToken === sentToken) csrfToken = null
+      if (!response.ok) throw new ApiError(payload?.error?.message || `Request failed with status ${response.status}.`, { status: response.status, code: payload?.error?.code || 'API_ERROR', details: payload?.error?.details || null })
+      return payload
+    } catch (error) { assertEpoch(expected); throw error }
+  }
+  async function request(path, options) {
+    if (authBusy) throw new ApiError('An authentication operation is already running.', { code: 'AUTH_BUSY' })
+    return performRequest(path, options, epoch)
+  }
+  async function authenticate(path, body, login) {
+    if (authBusy) throw new ApiError('An authentication operation is already running.', { code: 'AUTH_BUSY' })
+    authBusy = true
+    const expected = ++epoch
+    try {
+      if (csrfPending) { try { await csrfPending } catch { /* Retry protection under the new epoch. */ } }
+      const value = await performRequest(path, { method: 'POST', body }, expected)
+      csrfToken = login ? value?.data?.csrfToken || null : null
+      return value
+    } catch (error) { csrfToken = null; throw error }
+    finally { authBusy = false }
   }
   return {
     request,
     async me() { return request('/api/auth/me') },
-    async login(email, password) { const value = await request('/api/auth/login', { method: 'POST', body: { email, password } }); csrfToken = value.data?.csrfToken || csrfToken; return value },
-    async logout() { const value = await request('/api/auth/logout', { method: 'POST' }); csrfToken = null; return value },
+    async login(email, password) { return authenticate('/api/auth/login', { email, password }, true) },
+    async logout() { return authenticate('/api/auth/logout', undefined, false) },
     async courses() { return request('/api/courses') },
     async course(courseId) { return request(`/api/courses/${encodeURIComponent(courseId)}`) },
     async topics(courseId) { return request(`/api/courses/${encodeURIComponent(courseId)}/materials/topics`) },
