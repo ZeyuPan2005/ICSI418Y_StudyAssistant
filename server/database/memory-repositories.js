@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const { listSubmittedResultsByCourse, comparePosition } = require('./submitted-results-query');
 
 function createMemoryRepositories(seed = {}) {
   const users = new Map((seed.users || []).map(x => [x.id, { ...x }]));
@@ -35,6 +36,16 @@ function createMemoryRepositories(seed = {}) {
     async replaceDraftAnswers(id, revision, answers) { const value = attempts.get(id); if (!value || value.state !== 'draft' || value.revision !== revision) return null; Object.assign(value, { answers: { ...answers }, revision: revision + 1, updatedAt: new Date().toISOString() }); return value; },
     async getAttempt(id) { return attempts.get(id) || null; },
     async getResultByAttempt(id) { return [...results.values()].find(x => x.attemptId === id) || null; },
+    async listSubmittedResultsByCourse(courseId, query) {
+      const byIds = (map, ids) => ids.map(id => map.get(id)).filter(Boolean);
+      return listSubmittedResultsByCourse({
+        results: async (course, student, after, limit) => [...results.values()]
+          .filter(row => row.courseId === course && (student === undefined || row.studentId === student) && (!after || comparePosition(row, after) < 0))
+          .sort((a, b) => comparePosition(b, a)).slice(0, limit),
+        quizzes: async ids => byIds(quizzes, ids), attempts: async ids => byIds(attempts, ids),
+        users: async ids => byIds(users, ids), materials: async ids => byIds(materials, ids),
+      }, courseId, query);
+    },
     async getResultById(id) { return results.get(id) || null; },
     async finalizeAttemptOnce({ attemptId, expectedRevision, answers, result }) { const existing = await this.getResultByAttempt(attemptId); if (existing) throw Object.assign(new Error('conflict'), { code: 'ATTEMPT_CONFLICT' }); const value = attempts.get(attemptId); if (!value || value.state !== 'draft' || value.revision !== expectedRevision) throw Object.assign(new Error('conflict'), { code: 'ATTEMPT_CONFLICT' }); Object.assign(value, { state: 'submitted', answers: { ...answers }, resultId: result.id, submittedAt: result.submittedAt, revision: expectedRevision + 1 }); results.set(result.id, { ...result }); return result; },
     async listDeadlines(courseId) { return [...deadlines.values()].filter(x => x.courseId === courseId).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))); },

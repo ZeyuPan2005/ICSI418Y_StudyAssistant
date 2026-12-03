@@ -1,10 +1,11 @@
-const { MongoClient } = require('mongodb');
 const crypto = require('node:crypto');
+const { listSubmittedResultsByCourse } = require('./submitted-results-query');
 
 const COLLECTIONS = ['users','courses','courseMemberships','topics','lectureMaterials','convertedContents','questions','quizzes','attempts','results','deadlines'];
 
 async function connectMongo({ uri = process.env.MONGO_URI, dbName = process.env.MONGO_DB_NAME || 'study_assistant' } = {}) {
   if (!uri) throw new Error('MONGO_URI is required for MongoDB repositories.');
+  const { MongoClient } = require('mongodb');
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS || 5000), maxPoolSize: Number(process.env.MONGO_MAX_POOL_SIZE || 10) });
   await client.connect();
   const db = client.db(dbName); db._studyAssistantClient = client;
@@ -60,6 +61,19 @@ function createMongoRepositories(db) {
     async replaceDraftAnswers(attemptId, expectedRevision, answers) { const result = await c('attempts').findOneAndUpdate({ id: attemptId, state: 'draft', revision: expectedRevision }, { $set: { answers, revision: expectedRevision + 1, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }); return after(result); },
     async getAttempt(attemptId) { return c('attempts').findOne({ id: attemptId }); },
     async getResultByAttempt(attemptId) { return c('results').findOne({ attemptId }); },
+    async listSubmittedResultsByCourse(courseId, query) {
+      const batch = (name, ids, projection) => ids.length ? c(name).find({ id: { $in: ids } }, { projection, collation: { locale: 'simple' } }).toArray() : Promise.resolve([]);
+      return listSubmittedResultsByCourse({
+        results: async (course, student, after, limit) => c('results').find({
+          courseId: course, ...(student === undefined ? {} : { studentId: student }),
+          ...(after ? { $or: [{ submittedAt: { $lt: after.submittedAt } }, { submittedAt: after.submittedAt, id: { $lt: after.id } }] } : {}),
+        }, { projection: { _id: 0, id: 1, courseId: 1, quizId: 1, attemptId: 1, studentId: 1, score: 1, total: 1, percentage: 1, submittedAt: 1 }, collation: { locale: 'simple' } }).sort({ submittedAt: -1, id: -1 }).limit(limit).toArray(),
+        quizzes: ids => batch('quizzes', ids, { _id: 0, id: 1, courseId: 1, studentId: 1, materialId: 1, title: 1, kind: 1 }),
+        attempts: ids => batch('attempts', ids, { _id: 0, id: 1, quizId: 1, studentId: 1, state: 1, resultId: 1, submittedAt: 1 }),
+        users: ids => batch('users', ids, { _id: 0, id: 1, displayName: 1, role: 1 }),
+        materials: ids => batch('lectureMaterials', ids, { _id: 0, id: 1, courseId: 1, filename: 1 }),
+      }, courseId, query);
+    },
     async getResultById(resultId) { return c('results').findOne({ id: resultId }); },
     async finalizeAttemptOnce({ attemptId, studentId, expectedRevision, answers, result }) {
       const client = db._studyAssistantClient;
