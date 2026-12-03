@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from './state/Demo'
+import { resolveCourseContext } from './state/courseContext.js'
 import { Heading, Notice } from './components/Common'
 import { Dashboard } from './screens/Dashboard'
 import { Upload, Lecture } from './screens/Materials'
@@ -29,7 +30,25 @@ function Login() {
   const service = useDemo(), navigate = useNavigate()
   const [email, setEmail] = useState('student@example.test'), [password, setPassword] = useState('student-pass'), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   async function submit(event) { event.preventDefault(); setBusy(true); setError(''); try { await service.login(email, password); navigate('/') } catch (e) { setError(e.message) } finally { setBusy(false) } }
-  return <main id="main" className="login" tabIndex="-1"><Heading id="AUTH" title="Sign in to Study Assistant" detail="Real API mode uses the Express session and CSRF workflow."/><section><form onSubmit={submit}><label htmlFor="login-email">Email</label><input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username"/><label htmlFor="login-password">Password</label><input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password"/><Notice error>{error}</Notice><button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form><p className="muted">Development accounts: student@example.test / student-pass and teacher@example.test / teacher-pass.</p></section></main>
+  return <main id="main" className="login" tabIndex="-1"><Heading id="AUTH" title="Sign in to Study Assistant" detail="Real API mode uses the Express session and CSRF workflow."/><section><form onSubmit={submit}><label htmlFor="login-email">Email</label><input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username"/><label htmlFor="login-password">Password</label><input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password"/><Notice error>{error || service.error?.message}</Notice><button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form><p className="muted">Development accounts: student@example.test / student-pass and teacher@example.test / teacher-pass.</p></section></main>
+}
+function AccountWithoutCourse({ service, actor, unsupported }) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function run(action) {
+    setBusy(true); setError('')
+    try { await action() } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+  return <main id="main" className="login" tabIndex="-1">
+    <Heading id="ACCOUNT" title={unsupported ? 'Access unavailable for this role' : 'No courses assigned yet'}/>
+    <section>
+      <p>Signed in as {actor.name || actor.email || actor.id}.</p>
+      <Notice>{unsupported ? 'This application supports Student and Teacher accounts only.' : 'Your account is ready. Contact your administrator to be assigned to a course, then refresh your courses.'}</Notice>
+      <Notice error>{error || service.error?.message}</Notice>
+      {!unsupported && service.mode === 'real' && <button className="primary" disabled={busy} onClick={() => run(() => service.bootstrap())}>Refresh courses</button>}
+      {service.mode === 'real' && <button className="text-button" disabled={busy} onClick={() => run(() => service.logout())}>Sign out</button>}
+    </section>
+  </main>
 }
 const screens = [
   ['', 'UI-01', Dashboard], ['upload', 'UI-02', Upload], ['lectures/:id', 'UI-03', Lecture],
@@ -42,7 +61,9 @@ export default function App() {
   if (service.mode === 'real' && service.loading) return <main id="main" className="login"><Heading id="LOAD" title="Loading Study Assistant"/><Notice>Restoring your session and assigned courses…</Notice></main>
   if (!actor) return service.mode === 'real' ? <Login/> : <Navigate replace to="/c/se"/>
   const routeCourse = location.pathname.split('/')[2]
-  const current = courses.find(c => c.id === routeCourse) || courses.find(c => c.id === saved)
+  const context = resolveCourseContext(actor, courses, routeCourse, saved)
+  if (context.kind !== 'course') return <AccountWithoutCourse key={actor.id} service={service} actor={actor} unsupported={context.kind === 'unsupportedRole'}/>
+  const { current } = context
   const base = '/c/' + current.id
   const student = actor.role === 'Student'
   const nav = [['Course Dashboard', ''], ['Lecture Materials', '?view=materials'],

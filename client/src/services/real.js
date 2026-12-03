@@ -1,5 +1,6 @@
 import { createApiClient, ApiError } from './api.js'
 import { validateFile, deadlineErrors } from './demo.js'
+import { supportsCourseRole } from '../state/courseContext.js'
 
 const id = value => value || ''
 const uuid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`
@@ -67,7 +68,7 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
   async function restore(epoch, previous = null) {
     try { const me = await checked(epoch, () => api.me()); assertIdentity(epoch); state.user = me.data?.user || null }
     catch (error) { if (error instanceof ApiError && error.status === 401) state.user = null; else throw error }
-    if (state.user) {
+    if (state.user && supportsCourseRole(state.user.role)) {
       const courses = await checked(epoch, () => api.courses()); assertIdentity(epoch); state.courses = (courses.data?.items || []).map(courseView)
       const sameUser = previous?.actor?.id === actor()?.id && previous?.actor?.role === actor()?.role
       state.course = sameUser && state.courses.some(value => value.id === previous.course) ? previous.course : state.courses[0]?.id
@@ -88,7 +89,7 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     async logout() { await authTransition(async epoch => { await checked(epoch, () => api.logout()) }) },
     async selectCourse(courseId) { service.access(courseId); const epoch = identityEpoch; state.course = courseId; notify(); await loadCourse(courseId, epoch); assertIdentity(epoch) },
     switchRole() { throw Error('Role switching is available only in Demo mode.') }, reset() { throw Error('Reset is available only in Demo mode.') },
-    access(courseId, role) { if (authBusy || !state.user) throw Error('Authentication required.'); if (role && state.user.role !== role) throw Error(role + ' access required.'); if (!state.courses.some(course => course.id === courseId)) throw Error('You do not have access to this course.') },
+    access(courseId, role) { if (authBusy || !state.user) throw Error('Authentication required.'); if (!supportsCourseRole(state.user.role)) throw Error('This role is unavailable in this application.'); if (role && state.user.role !== role) throw Error(role + ' access required.'); if (!state.courses.some(course => course.id === courseId)) throw Error('You do not have access to this course.') },
     materials(courseId) { service.access(courseId); return state.materials.get(courseId) || [] },
     topics(courseId) { service.access(courseId); return (state.topics.get(courseId) || []).map(topicView) },
     lecture(courseId, materialId) { const material = service.materials(courseId).find(value => value.id === materialId); if (!material) throw Error('This material is unavailable.'); return material },
