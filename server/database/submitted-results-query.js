@@ -66,4 +66,4 @@ async function listSubmittedResultsByCourse(source, courseId, query = {}) {
   return { items, nextPosition: null };
 }
 
-module.exports = { listSubmittedResultsByCourse, comparePosition };
+module.exports = { listSubmittedResultsByCourse, comparePosition, projectSummary };
