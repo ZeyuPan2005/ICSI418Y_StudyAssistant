@@ -4,10 +4,12 @@
 
 Study Assistant helps students turn lecture materials into notes, quizzes and targeted practice, while teachers manage course resources, deadlines and review submitted results. Administrators manage accounts, courses, topics and memberships.
 
+**Deployment:** [Windows and macOS setup guide](docs/DEPLOYMENT.md) · [Team deployment verification checklist](docs/TEAM_DEPLOYMENT_CHECKLIST.md). Windows has developer-reported live evidence; macOS remains unverified until team acceptance.
+
 ## Final project version
 
 - Published functional release: [`v1.0.0-m5`](https://github.com/ZeyuPan2005/ICSI418Y_StudyAssistant/tree/v1.0.0-m5), commit `dd1c3c8` (December 4, 2026).
-- Functional regression baseline: `a160a71`; subsequent release documentation and this proposed repository cleanup do not change application code.
+- Functional regression baseline: `a160a71`; documentation-only changes through `v1.0.1-m5` (`7e3e9d2`) and this deployment guide do not change application code.
 - Original MVP: **7/7 user stories (100%), 21/21 acceptance criteria**, supported by automated evidence and developer-reported live checks. All five critical use cases have passing evidence. This is not independent certification.
 - NFRs: 2 reported passes, 4 Unverified (including partially verified security). See [final evidence](docs/m5/FINAL_ACCEPTANCE_EVIDENCE.md).
 
@@ -38,6 +40,8 @@ flowchart LR
 Express owns authorization, sessions, persistence, quiz validation and deterministic grading. Python returns conversion and quiz candidates; it does not serve browsers or write MongoDB. See [as-built architecture](docs/CURRENT_ARCHITECTURE.md).
 
 ## Run the local services (Windows)
+
+For the full cross-platform procedure, including macOS manual startup, isolated MongoDB/storage, and troubleshooting, see the [deployment guide](docs/DEPLOYMENT.md).
 
 Use Node.js 22.12+, npm, Python 3.11 and a Conda environment named `icsi418y`. Install Node dependencies with `npm ci` separately in `server/` and `client/`.
 

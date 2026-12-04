@@ -2,6 +2,11 @@
 
 Published M5 version: `v1.0.0-m5` (`dd1c3c8`). Functional regression baseline: `a160a71`. Later documentation-only cleanup does not change that functional baseline.
 
+## Deployment and team verification
+
+- [Deployment and operations guide](DEPLOYMENT.md): Windows and macOS, CPU/CUDA/remote audio, configuration, data isolation and troubleshooting.
+- [Team deployment checklist](TEAM_DEPLOYMENT_CHECKLIST.md): record actual results against the final candidate; macOS is not yet verified.
+
 ## Start here — final submission
 
 1. [Root README and setup](../README.md)
