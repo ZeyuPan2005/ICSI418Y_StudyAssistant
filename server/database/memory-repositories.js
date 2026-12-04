@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { listSubmittedResultsByCourse, comparePosition } = require('./submitted-results-query');
+const { memoryPage } = require('./management-query');
 
 function createMemoryRepositories(seed = {}) {
   const users = new Map((seed.users || []).map(x => [x.id, { ...x }]));
@@ -15,13 +16,25 @@ function createMemoryRepositories(seed = {}) {
     async findUserByEmail(email) { const normalized = String(email).trim().toLowerCase(); return [...users.values()].find(x => x.normalizedEmail === normalized && x.accountState === 'active') || null; },
     async findUserById(id) { return users.get(id) || null; },
     async createUser(x) { if (users.has(x.id) || [...users.values()].some(u => u.normalizedEmail === x.normalizedEmail)) duplicate(); users.set(x.id, { ...x }); return users.get(x.id); },
+    async listUsersForManagement(query) { return memoryPage(users.values(),query,['displayName','normalizedEmail']); },
+    async updateUserForManagement(id, expected, fields) {
+      const user=users.get(id); if(!user||!['Student','Teacher'].includes(user.role)||user.accountState!==expected.accountState||user.normalizedEmail!==expected.normalizedEmail||(user.authVersion??0)!==expected.authVersion) return null;
+      if(fields.normalizedEmail!==undefined && [...users.values()].some(u=>u.id!==id&&u.normalizedEmail===fields.normalizedEmail)) duplicate();
+      const allowed=Object.fromEntries(Object.entries(fields).filter(([k])=>['displayName','email','normalizedEmail','accountState','authVersion'].includes(k)));
+      Object.assign(user,allowed);return {...user};
+    },
     async findAssignedCourses(userId) { return assigned(userId).map(x => courses.get(x.courseId)).filter(c => c?.state === 'active'); },
     async findCourseMembershipAnyState(userId, courseId) { return memberships.get(`${userId}:${courseId}`) || null; },
     async findCourseMembership(userId, courseId) { const m = memberships.get(`${userId}:${courseId}`); return m?.state === 'active' ? m : null; },
     async findCourseAnyState(id) { return courses.get(id) || null; },
     async findCourse(id) { const c = courses.get(id); return c?.state === 'active' ? c : null; },
     async createCourse(x) { const value = { ...x, id: x.id || x.courseId }; if (courses.has(value.id) || [...courses.values()].some(c => ['code','academicYear','term','section'].every(k => c[k] === value[k]))) duplicate(); courses.set(value.id, value); return value; },
-    async createMembership(x) { if (memberships.has(`${x.userId}:${x.courseId}`)) duplicate(); memberships.set(`${x.userId}:${x.courseId}`, { ...x }); return memberships.get(`${x.userId}:${x.courseId}`); },
+    async listCoursesForManagement(query) { return memoryPage(courses.values(),query,['code','name','academicYear','section']); },
+    async updateCourseForManagement(id, expected, fields) {
+      const course=courses.get(id); if(!course||course.state!==expected.state||course.name!==expected.name)return null;
+      Object.assign(course,Object.fromEntries(Object.entries(fields).filter(([k])=>['name','state'].includes(k))));return {...course};
+    },
+    async createMembership(x) { if (memberships.has(`${x.userId}:${x.courseId}`) || [...memberships.values()].some(m=>m.id===x.id)) duplicate(); memberships.set(`${x.userId}:${x.courseId}`, { ...x }); return memberships.get(`${x.userId}:${x.courseId}`); },
     async listTopicsAnyState(courseId) { return [...topics.values()].filter(x => x.courseId === courseId).sort((a,b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
     async listTopics(courseId) { return [...topics.values()].filter(x => x.courseId === courseId && x.state === 'active').sort((a, b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
     async createTopic(x) { const value = { ...x, id: x.id || x.topicId }; if (topics.has(value.id) || [...topics.values()].some(t => t.courseId === value.courseId && t.normalizedName === value.normalizedName)) duplicate(); topics.set(value.id, value); return value; },

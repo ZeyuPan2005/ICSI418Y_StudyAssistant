@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { listSubmittedResultsByCourse } = require('./submitted-results-query');
+const { mongoPage } = require('./management-query');
 
 const COLLECTIONS = ['users','courses','courseMemberships','topics','lectureMaterials','convertedContents','questions','quizzes','attempts','results','deadlines'];
 
@@ -14,6 +15,7 @@ async function connectMongo({ uri = process.env.MONGO_URI, dbName = process.env.
 
 async function ensureIndexes(db) {
   await Promise.all([
+    ...['users','courses','courseMemberships','topics'].map(name=>db.collection(name).createIndex({id:1},{unique:true})),
     db.collection('users').createIndex({ normalizedEmail: 1 }, { unique: true }),
     db.collection('courses').createIndex({ code: 1, academicYear: 1, term: 1, section: 1 }, { unique: true }),
     db.collection('courseMemberships').createIndex({ userId: 1, courseId: 1 }, { unique: true }),
@@ -39,12 +41,20 @@ function createMongoRepositories(db) {
     async findUserByEmail(email) { return c('users').findOne({ normalizedEmail: email.trim().toLowerCase(), accountState: 'active' }); },
     async findUserById(userId) { return c('users').findOne({ id: userId }); },
     async createUser(user) { await c('users').insertOne(user); return user; },
+    async listUsersForManagement(query) { return mongoPage(c('users'),query,['displayName','normalizedEmail'],{_id:0,salt:0,passwordHash:0,authVersion:0}); },
+    async updateUserForManagement(id,expected,fields) {
+      const query={id,role:{$in:['Student','Teacher']},accountState:expected.accountState,normalizedEmail:expected.normalizedEmail,...(expected.authVersion===0?{$or:[{authVersion:0},{authVersion:{$exists:false}}]}:{authVersion:expected.authVersion})};
+      const allowed=Object.fromEntries(Object.entries(fields).filter(([k])=>['displayName','email','normalizedEmail','accountState','authVersion'].includes(k)));
+      return after(await c('users').findOneAndUpdate(query,{$set:allowed},{returnDocument:'after'}));
+    },
     async findAssignedCourses(userId) { const memberships = await c('courseMemberships').find({ userId, state: 'active' }).toArray(); return c('courses').find({ id: { $in: memberships.map(x => x.courseId) }, state: 'active' }).toArray(); },
     async findCourseMembershipAnyState(userId, courseId) { return c('courseMemberships').findOne({ userId, courseId }); },
     async findCourseMembership(userId, courseId) { return c('courseMemberships').findOne({ userId, courseId, state: 'active' }); },
     async findCourseAnyState(courseId) { return c('courses').findOne({ id: courseId }); },
     async findCourse(courseId) { return c('courses').findOne({ id: courseId, state: 'active' }); },
     async createCourse(course) { await c('courses').insertOne(course); return course; },
+    async listCoursesForManagement(query) { return mongoPage(c('courses'),query,['code','name','academicYear','section'],{_id:0}); },
+    async updateCourseForManagement(id,expected,fields) { const allowed=Object.fromEntries(Object.entries(fields).filter(([k])=>['name','state'].includes(k))); return after(await c('courses').findOneAndUpdate({id,state:expected.state,name:expected.name},{$set:allowed},{returnDocument:'after'})); },
     async createMembership(membership) { await c('courseMemberships').insertOne(membership); return membership; },
     async createTopic(topic) { await c('topics').insertOne(topic); return topic; },
     async listTopicsAnyState(courseId) { return c('topics').find({ courseId }).sort({ normalizedName: 1 }).toArray(); },

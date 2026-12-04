@@ -16,10 +16,18 @@ function seedData({ studentPassword = 'student-pass', teacherPassword = 'teacher
 }
 
 async function seedRepositories(repositories, data = seedData()) {
-  for (const user of data.users) if (!(await repositories.findUserByEmailAnyState(user.normalizedEmail))) await repositories.createUser(user);
+  for (const user of data.users) {
+    const existing=await repositories.findUserById(user.id); if(existing){if(existing.role!==user.role)throw new Error('Seed User ID conflicts with a different role.');continue;}
+    const byEmail=await repositories.findUserByEmailAnyState(user.normalizedEmail);if(byEmail)throw new Error('Seed email conflicts with a different User ID.');
+    await repositories.createUser(user);
+  }
   for (const course of data.courses) if (!(await repositories.findCourseAnyState(course.id))) await repositories.createCourse(course);
   for (const membership of data.memberships) if (!(await repositories.findCourseMembershipAnyState(membership.userId, membership.courseId))) await repositories.createMembership(membership);
-  for (const topic of data.topics) if (!(await repositories.listTopicsAnyState(topic.courseId)).some(existing => existing.id === topic.id || existing.topicId === topic.topicId || existing.normalizedName === topic.normalizedName)) await repositories.createTopic(topic);
+  for (const topic of data.topics) {
+    const existing=await repositories.listTopicsAnyState(topic.courseId); if(existing.some(t=>t.id===topic.id||t.topicId===topic.topicId))continue;
+    if(existing.some(t=>t.normalizedName===topic.normalizedName))throw new Error('Seed Topic name conflicts with a different Topic ID.');
+    await repositories.createTopic(topic);
+  }
   return data;
 }
 
