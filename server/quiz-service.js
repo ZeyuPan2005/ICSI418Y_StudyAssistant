@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { validateQuizCandidates } = require('./quiz-validation');
+const { createPracticeSourceReader } = require('./practice-source');
 
 function domainError(message, code, status = 400, details) { const error = Object.assign(new Error(message), { code, status }); if (details) error.details = details; return error; }
 function quizIdOf(quiz) { return quiz?.quizId || quiz?.id; }
@@ -60,7 +61,7 @@ function createQuizService({ repositories, aiClient }) {
     try { const saved = await repositories.finalizeAttemptOnce({ attemptId, studentId: principal.userId, expectedRevision, answers: normalized, result }); if (!saved) throw domainError('Result could not be finalized.', 'FINALIZATION_CONFLICT', 409); return { created: true, result: publicResult(saved), attempt: publicAttempt({ ...attempt, state: 'submitted', revision: expectedRevision + 1, answers: normalized, resultId: resultIdOf(saved), submittedAt: saved.submittedAt }) }; } catch (error) { if (error.code === 'ATTEMPT_CONFLICT') { const duplicate = await repositories.getResultByAttempt(attemptId); if (duplicate) return { created: false, result: publicResult(duplicate), attempt: publicAttempt({ ...attempt, state: 'submitted', resultId: resultIdOf(duplicate), submittedAt: duplicate.submittedAt }) }; } throw error; }
   }
   async function getResult(resultId, principal) { requireStudent(principal); const result = repositories.getResultById ? await repositories.getResultById(resultId) : null; if (!result || result.studentId !== principal.userId || !principal.courses?.includes(result.courseId)) throw domainError('Result is unavailable.', 'NOT_FOUND', 404); return publicResult(result); }
-  return { generateQuiz, getQuiz, listQuizzes, startAttempt, getAttempt, saveDraft, submit, getResult, publicQuiz, publicAttempt, publicResult };
+  return { generateQuiz, getQuiz, listQuizzes, startAttempt, getAttempt, saveDraft, submit, getResult, preparePracticeSource: createPracticeSourceReader(repositories), publicQuiz, publicAttempt, publicResult };
 }
 
 module.exports = { createQuizService, domainError };
