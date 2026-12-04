@@ -1,5 +1,6 @@
 import { createApiClient, ApiError } from './api.js'
 import { validateFile, deadlineErrors } from './demo.js'
+import { managementPath, managementPage } from './management.js'
 import { supportsCourseRole } from '../state/courseContext.js'
 
 const id = value => value || ''
@@ -159,6 +160,26 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     drafts(courseId) { service.access(courseId, 'Student'); return [...state.quizzes.values()].filter(value => value.course === courseId && value.attempt.status === 'draft' && !value.resultId) },
     async answer(courseId, quizId, questionId, choice) { const epoch = identityEpoch; const quiz = service.quiz(courseId, quizId); const attempt = quiz.attempt; if (!attempt.id || attempt.status !== 'draft') throw Error('This attempt has already been submitted.'); const row = quiz.questions.find(value => value.id === questionId); if (!row || !Number.isInteger(choice) || !row.options[choice]) throw Error('Invalid answer selection.'); const answers = { ...attempt.answers, [questionId]: choice }; const answerIds = Object.fromEntries(Object.entries(answers).map(([key, value]) => [key, quiz.questions.find(rowValue => rowValue.id === key).optionIds[value]])); const response = await checked(epoch, () => api.saveDraft(attempt.id, attempt.revision, answerIds)); assertIdentity(epoch); const next = quizView(response.data.quiz); state.quizzes.set(quizId, next); notify() },
     async submit(courseId, quizId) { const epoch = identityEpoch; const quiz = service.quiz(courseId, quizId); const attempt = quiz.attempt; const answers = Object.fromEntries(Object.entries(attempt.answers).map(([key, value]) => [key, quiz.questions.find(row => row.id === key).optionIds[value]])); try { const response = await checked(epoch, () => api.submitAttempt(attempt.id, attempt.revision, answers)); assertIdentity(epoch); const next = { ...quiz, attempt: attemptView(response.attempt || { ...attempt, state: 'submitted', resultId: response.data.resultId }, quiz.questions), resultId: response.data.resultId }; const result = resultView(response.data, next); state.results.set(result.id, result); state.quizzes.set(quizId, next); notify(); return result.id } catch (error) { assertIdentity(epoch); if (error.details?.attempt) { const next = { ...quiz, attempt: attemptView(error.details.attempt, quiz.questions) }; state.quizzes.set(quizId, next); notify() } const mapped = new Error(error.message); mapped.missing = error.details?.unanswered || []; throw mapped } },
+    async managementList(resource, courseId = null, cursor = null) {
+      const epoch = identityEpoch, role = state.user?.role
+      if (authBusy) throw Error('Authentication operation in progress.')
+      if (role === 'Teacher') service.access(courseId, 'Teacher')
+      const path = managementPath(role, resource, courseId)
+      const query = new URLSearchParams({limit: '50'}); if (cursor) query.set('cursor', cursor)
+      return managementPage(await checked(epoch, () => api.request(`${path}?${query}`)))
+    },
+    async managementSave(resource, courseId, itemId, body) {
+      const epoch = identityEpoch, role = state.user?.role
+      if (authBusy) throw Error('Authentication operation in progress.')
+      if (role === 'Teacher') service.access(courseId, 'Teacher')
+      const path = managementPath(role, resource, courseId, itemId)
+      const response = await checked(epoch, () => api.request(path, {method: itemId == null ? 'POST' : 'PATCH', body}))
+      if (role === 'Teacher') {
+        const topics = await checked(epoch, () => api.topics(courseId)); assertIdentity(epoch)
+        state.topics.set(courseId, topics.data?.items || []); notify()
+      }
+      return response.data
+    },
     async teacherResults(courseId, query = {}) {
       service.access(courseId, 'Teacher'); const epoch = identityEpoch
       const response = await checked(epoch, () => api.teacherResults(courseId, query)); assertIdentity(epoch); service.access(courseId, 'Teacher')

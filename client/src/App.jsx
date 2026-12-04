@@ -6,6 +6,7 @@ import { Heading, Notice } from './components/Common'
 import { Dashboard } from './screens/Dashboard'
 import { Upload, Lecture } from './screens/Materials'
 import { Taking, Results, Practice } from './screens/Quizzes'
+import { TeacherTopics } from './screens/ManagementPanel.jsx'
 import { Management, Deadlines } from './screens/Deadlines'
 
 function CourseScreen({ Page, screen, role, home, student }) {
@@ -26,14 +27,14 @@ function CourseScreen({ Page, screen, role, home, student }) {
   }
   return <Page/>
 }
-function Login({ expectedRole }) {
+export function Login({ expectedRole }) {
   const service = useDemo(), navigate = useNavigate()
   const [email, setEmail] = useState(expectedRole ? '' : 'student@example.test'), [password, setPassword] = useState(expectedRole ? '' : 'student-pass'), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const [registering, setRegistering] = useState(false), [displayName, setDisplayName] = useState(''), [message, setMessage] = useState('')
   async function submit(event) { event.preventDefault(); setBusy(true); setError(''); setMessage(''); try { if (registering) { await service.register(displayName, email, password); setRegistering(false); setPassword(''); setMessage('Account created. Sign in to view assigned courses.') } else { await service.login(email, password); navigate('/') } } catch (e) { setError(e.message) } finally { setBusy(false) } }
   return <main id="main" className="login" tabIndex="-1"><Heading id="AUTH" title={registering ? "Create Student account" : expectedRole ? `${expectedRole} sign in` : "Sign in to Study Assistant"} detail="Real API mode uses the Express session and CSRF workflow."/><section><form onSubmit={submit}>{registering && <><label htmlFor="register-name">Display name</label><input id="register-name" required value={displayName} onChange={e => setDisplayName(e.target.value)}/></>}<label htmlFor="login-email">Email</label><input id="login-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username"/><label htmlFor="login-password">Password</label><input id="login-password" type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete={registering ? "new-password" : "current-password"}/><Notice>{message}</Notice><Notice error>{error || service.error?.message}</Notice><button className="primary" disabled={busy}>{busy ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}</button></form>{expectedRole === 'Student' && <button disabled={busy} onClick={() => { setRegistering(!registering); setError(''); setMessage(''); setPassword('') }}>{registering ? 'Return to sign in' : 'Register as Student'}</button>}{!expectedRole && <p className="muted">Development accounts: student@example.test / student-pass and teacher@example.test / teacher-pass.</p>}</section></main>
 }
-function AccountWithoutCourse({ service, actor, unsupported }) {
+export function AccountWithoutCourse({ service, actor, unsupported }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function run(action) {
@@ -54,7 +55,7 @@ function AccountWithoutCourse({ service, actor, unsupported }) {
 const screens = [
   ['', 'UI-01', Dashboard], ['upload', 'UI-02', Upload], ['lectures/:id', 'UI-03', Lecture],
   ['quizzes/:id', 'UI-04', Taking, 'Student'], ['results/:id', 'UI-05', Results, 'Student'],
-  ['practice/:id', 'UI-06', Practice, 'Student'], ['manage', 'UI-07', Management, 'Teacher'], ['deadlines', 'UI-08', Deadlines, 'Student']
+  ['practice/:id', 'UI-06', Practice, 'Student'], ['manage', 'UI-07', Management, 'Teacher'], ['topics', 'TOPICS', TeacherTopics, 'Teacher'], ['deadlines', 'UI-08', Deadlines, 'Student']
 ]
 export default function App({ expectedRole = null }) {
   const service = useDemo(), { actor, courses, course: saved } = service.session(), location = useLocation(), navigate = useNavigate()
@@ -69,7 +70,7 @@ export default function App({ expectedRole = null }) {
   const base = '/c/' + current.id
   const student = actor.role === 'Student'
   const nav = [['Course Dashboard', ''], ['Lecture Materials', '?view=materials'],
-    ...(student ? [['Quizzes / Results', '?view=quizzes'], ['Upcoming Deadlines', '/deadlines']] : [['Deadline Management', '/manage'], ['Student Quiz Results', '?view=results']])]
+    ...(student ? [['Quizzes / Results', '?view=quizzes'], ['Upcoming Deadlines', '/deadlines']] : [['Deadline Management', '/manage'], ['Student Quiz Results', '?view=results'], ...(expectedRole === 'Teacher' ? [['Topic Management', '/topics']] : [])])]
   function home() { navigate('/c/' + service.session().course); setConfirm(false) }
   return <><a className="skip" href="#main">Skip to content</a><header className="top"><Link to={base} className="brand">Study Assistant</Link><span className="demo-label">{service.mode === 'real' ? (expectedRole ? `${expectedRole} · Real API` : 'Real API · Express backend') : 'Demo · local sample data'}</span>{service.mode === 'demo' ? <label className="switcher">Demo role <select value={actor.role} onChange={e => { service.switchRole(e.target.value); setNotice(''); home() }}><option>Student</option><option>Teacher</option></select></label> : <button className="text-button" onClick={() => service.logout()}>Sign out</button>}</header>
     <div className="workspace"><aside><label className="side-label" htmlFor="course">Course</label><select id="course" value={current.id} onChange={e => { service.selectCourse(e.target.value); setNotice(''); home() }}>{courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -80,6 +81,6 @@ export default function App({ expectedRole = null }) {
       {service.mode === 'demo' && (confirm ? <div><p>Restore sample data and discard demo changes?</p><button onClick={() => { service.reset(); setNotice('Demo data restored.'); home() }}>Confirm reset</button> <button onClick={() => setConfirm(false)}>Cancel</button></div> : <button className="text-button" onClick={() => setConfirm(true)}>Reset demo data</button>)}</div></aside>
       <main id="main" tabIndex="-1"><div className="breadcrumb">{current.code} <span>/</span> {current.name}</div>{notice && <Notice>{notice} <button className="text-button" onClick={() => setNotice('')}>Dismiss</button></Notice>}
       <Routes><Route path="/" element={<Navigate replace to={base}/>}/>
-      {screens.map(([tail,id,Page,role]) => <Route key={id} path={'/c/:course' + (tail ? '/' + tail : '')} element={<CourseScreen key={location.key + actor.id} Page={Page} screen={id} role={role} home={base} student={student}/>}/>)}
+      {screens.filter(([tail]) => tail !== 'topics' || expectedRole === 'Teacher').map(([tail,id,Page,role]) => <Route key={id} path={'/c/:course' + (tail ? '/' + tail : '')} element={<CourseScreen key={location.key + actor.id} Page={Page} screen={id} role={role} home={base} student={student}/>}/>)}
       <Route path="*" element={<><h1>Page unavailable</h1><Link to={base}>Course dashboard</Link></>}/></Routes></main></div></>
 }
