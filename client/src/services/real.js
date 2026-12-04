@@ -107,7 +107,7 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     topics(courseId) { service.access(courseId); return (state.topics.get(courseId) || []).map(topicView) },
     lecture(courseId, materialId) { const material = service.materials(courseId).find(value => value.id === materialId); if (!material) throw Error('This material is unavailable.'); return material },
     async upload(courseId, file, selectedTopicIds = []) { const epoch = identityEpoch;
-      service.access(courseId); validateFile(file)
+      service.access(courseId); validateFile(file, true)
       if (!Array.isArray(selectedTopicIds) || selectedTopicIds.length === 0) throw Error('Select one or more Course Topics before uploading.')
       if (new Set(selectedTopicIds).size !== selectedTopicIds.length) throw Error('Duplicate Course Topics are not allowed.')
       const allowed = new Set(service.topics(courseId).map(topic => topic.id))

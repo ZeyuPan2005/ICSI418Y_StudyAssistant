@@ -27,3 +27,5 @@ form>label,.pair label{display:block;font-weight:600;margin:.6rem 0 .3rem}form>i
 .topic-picker legend{font-weight:600;padding:0 .25rem}
 .topic-picker .check{display:flex;align-items:baseline;gap:.55rem;padding:.22rem 0;font-weight:normal}
 .topic-picker input{accent-color:#292929}
+
+.lecture-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.transcript-segments{padding-left:1.5rem}.transcript-segments>li{margin:.8rem 0}.transcript-segments p{margin:.3rem 0}

@@ -23,7 +23,14 @@ const previews=[];let backend,browser
 try {
   const repositories=createMemoryRepositories(seedData())
   await bootstrapAdmin(repositories,{BOOTSTRAP_ADMIN:'true',ADMIN_BOOTSTRAP_EMAIL:'admin@example.test',ADMIN_BOOTSTRAP_DISPLAY_NAME:'Test Admin',ADMIN_BOOTSTRAP_PASSWORD:'test-admin-password'})
-  backend=createApp({repositories,materialStorageRoot:storage,aiClient:{convert(){throw Error('AI must not be called')},generateQuiz(){throw Error('AI must not be called')}}}).listen(0,'127.0.0.1')
+  let conversionCalls = 0
+  const aiClient = { async convertMaterial({materialId,bytes,filename,mimeType}) {
+    assert.equal(filename,'browser-video.mp4'); assert.equal(mimeType,'video/mp4'); assert.equal(bytes.toString(),'synthetic browser media fixture')
+    conversionCalls++
+    if (conversionCalls === 1) throw Object.assign(Error('Simulated busy worker'),{code:'AI_BUSY',status:503})
+    return {data:{materialId,language:'en',plainText:'Structured fixture notes',sections:[{sectionId:'s1',title:'Fixture lesson',text:'Structured fixture notes'}],warnings:[],transcript:{text:'Original fixture speech',segments:[{segmentId:'seg-1',startSeconds:0,endSeconds:1.25,text:'Original fixture speech'}]}}}
+  }, generateQuiz(){throw Error('AI must not be called')} }
+  backend=createApp({repositories,materialStorageRoot:storage,aiClient}).listen(0,'127.0.0.1')
   await once(backend,'listening')
   for(const [role,port] of roles){
     const root=fileURLToPath(new URL(`../apps/${role}/`,import.meta.url))
@@ -52,6 +59,22 @@ try {
   await teacher.getByLabel('Topic name',{exact:true}).fill('Teacher integration topic');await teacher.getByRole('button',{name:'Create',exact:true}).click();await teacher.getByText('Teacher integration topic',{exact:true}).waitFor()
   await admin.getByRole('button',{name:'Refresh / first page'}).click();await admin.getByText('Teacher integration topic',{exact:true}).waitFor()
   console.log('PASS Admin and assigned Teacher share course Topic management')
+  // Exercise the public media workflow using deterministic AI output, not a real provider or video decoder.
+  await student.getByRole('link',{name:'Lecture Materials',exact:true}).click();await heading(student,'Lecture materials')
+  await student.getByRole('link',{name:'Upload material',exact:true}).click();await heading(student,'Upload lecture material')
+  await student.getByLabel('Choose file',{exact:true}).setInputFiles({name:'browser-video.mp4',mimeType:'video/mp4',buffer:Buffer.from('synthetic browser media fixture')})
+  await student.getByRole('checkbox',{name:'Introduction',exact:true}).check()
+  await student.getByRole('button',{name:'Confirm upload',exact:true}).click();await student.getByRole('link',{name:'Open lecture',exact:true}).click();await heading(student,'browser-video.mp4')
+  await student.getByRole('button',{name:'Process material',exact:true}).click()
+  const retry=student.getByRole('button',{name:'Retry conversion',exact:true});await retry.waitFor();await student.getByText(/Material conversion failed/).first().waitFor()
+  assert.equal(await student.getByRole('heading',{name:'Structured lecture notes',exact:true}).count(),0)
+  await retry.click();await heading(student,'Structured lecture notes');await heading(student,'Original transcript');await student.getByText('00:00.000 – 00:01.250',{exact:true}).waitFor()
+  await student.reload();await heading(student,'Original transcript');await student.getByText('Original fixture speech',{exact:true}).first().waitFor()
+  await teacher.reload();await heading(teacher,'Topics');await teacher.getByRole('link',{name:'Lecture Materials',exact:true}).click();await heading(teacher,'Lecture materials');await teacher.getByRole('link',{name:'browser-video.mp4',exact:true}).click()
+  await heading(teacher,'Structured lecture notes');await heading(teacher,'Original transcript');await teacher.getByText('00:00.000 – 00:01.250',{exact:true}).waitFor();assert.equal(conversionCalls,2)
+  assert.equal(await teacher.getByRole('button',{name:'Generate quiz',exact:true}).count(),0)
+  await student.getByRole('link',{name:'Course Dashboard',exact:true}).click();await heading(student,'Course dashboard')
+  console.log('PASS MP4 upload, failed conversion retry, persisted notes and transcript shared with Teacher')
   await teacher.getByRole('button',{name:'Sign out',exact:true}).click();await heading(teacher,'Teacher sign in')
   await student.reload();await heading(student,'Course dashboard');await admin.reload();await heading(admin,'Topics');await admin.getByText('Teacher integration topic',{exact:true}).waitFor()
   console.log('PASS Teacher logout does not end Student or Admin sessions')

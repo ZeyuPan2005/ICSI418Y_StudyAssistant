@@ -1,11 +1,15 @@
 import { courses, users, memberships, formats, questions, questionById, grade, localDate, reminderDays, seed } from '../data/fixtures.js'
 
 export const storageKey = 'study-assistant.demo.v1'
-export function validateFile(file) {
+export const supportedFormats = real => real ? [...formats, 'mp4'] : formats
+const mimeTypes = { mp4:['video/mp4'], mp3:['audio/mpeg'], wav:['audio/wav','audio/x-wav'], pdf:['application/pdf'], pptx:['application/vnd.openxmlformats-officedocument.presentationml.presentation'] }
+export function validateFile(file, real = false) {
   if (!file) throw Error('Choose a lecture file before confirming the upload.')
-  if (!formats.includes(file.name.split('.').pop().toLowerCase()) || !file.name.includes('.'))
-    throw Error('Unsupported file. Choose MP3, WAV, PDF or PPTX.')
-  if (!file.size) throw Error('This file is empty. Choose a file with content.')
+  const extension = typeof file.name === 'string' && file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : ''
+  if (!supportedFormats(real).includes(extension)) throw Error(real ? 'Unsupported file. Choose MP3, WAV, PDF, PPTX or MP4.' : 'Unsupported file. Choose MP3, WAV, PDF or PPTX.')
+  if (!Number.isFinite(file.size) || file.size <= 0) throw Error('This file is empty. Choose a file with content.')
+  if (real && file.size > 25 * 1024 * 1024) throw Error('File exceeds the maximum supported size of 25 MiB.')
+  if (real && file.type && !mimeTypes[extension].includes(file.type)) throw Error('Unsupported file type. Choose a file with a matching format.')
 }
 export function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false
