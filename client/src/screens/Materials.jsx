@@ -4,6 +4,7 @@ import { formats } from '../data/fixtures'
 import { validateFile } from '../services/demo'
 import { useDemo } from '../state/Demo'
 import { Heading, CourseLink, Notice, Questions } from '../components/Common'
+import { realMaterialStatus } from '../state/materialStatus.js'
 
 export function Upload() {
   const { course } = useParams(), service = useDemo()
@@ -40,7 +41,7 @@ export function Upload() {
     {file ? <p>Selected: <strong>{file.name}</strong> · {file.size.toLocaleString('en-US')} bytes</p> : <p>No file selected.</p>}
     <fieldset className="topic-picker" aria-describedby={topicError || (!selectedTopics.length && topics.length) ? 'topic-error' : undefined}><legend>Course Topics (choose at least one)</legend>{topics.length ? topics.map((topic, index) => <label className="check" key={topic.id}><input type="checkbox" id={'topic-' + index} checked={selectedTopics.includes(topic.id)} onChange={() => toggleTopic(topic.id)}/>{topic.name}</label>) : <p className="muted">No active Topics are available for this Course.</p>}{(topicError || (!selectedTopics.length && topics.length > 0)) && <span className="field-error" id="topic-error" role="alert">{topicError || 'Select at least one Course Topic before uploading.'}</span>}</fieldset>
     <Notice error>{error}</Notice><button className="primary" disabled={service.mode === 'real' && (!file || !topics.length || !selectedTopics.length)}>Confirm upload</button></form> :
-    <><Notice>Upload accepted. {service.mode === 'demo' ? (material.status === 'processing' ? 'Simulated processing in progress…' : 'Ready for quiz generation using sample course content.') : (material.status === 'processing' || material.status === 'notStarted' ? 'Process the uploaded material before generation.' : 'Ready for quiz generation.')}</Notice>
+    <><Notice error={service.mode === 'real' && realMaterialStatus(material.status).error}>Upload accepted. {service.mode === 'demo' ? (material.status === 'processing' ? 'Simulated processing in progress…' : 'Ready for quiz generation using sample course content.') : realMaterialStatus(material.status).message}</Notice>
     <p>{material.filename} · {material.size.toLocaleString('en-US')} bytes</p>{material.topicIds?.length > 0 && <p>Topics: {material.topicIds.join(' · ')}</p>}<div className="actions"><CourseLink to={'/lectures/' + id} button>Open lecture</CourseLink><button onClick={resetUpload}>Upload another file</button></div></>}</section></>
 }
 
@@ -54,14 +55,16 @@ export function Lecture() {
   }
   async function process() { setProcessing(true); setError(''); try { await service.process(course, id) } catch (e) { setError(e.message) } finally { setProcessing(false) } }
   const quiz = quizId && service.quiz(course, quizId)
+  const conversion = realMaterialStatus(l.status)
   return <><Heading id="UI-03" title={l.title} detail="Lecture details and quiz generation"/>
     <section><h2>Lecture content</h2><p>{l.filename} · {(l.size / 1024).toFixed(1)} KB</p>
     <p className="muted">{service.mode === 'real' ? 'Converted lecture content is provided by the configured backend processing service.' : 'Fixture-based sample content. The demo does not read or analyze the file.'}</p>
     {l.status === 'ready' && <><p><span className="tag">Ready</span></p><p>{l.topicIds?.length ? 'Topics: ' + l.topicIds.join(' · ') : 'Converted lecture content is ready.'}</p></>}
-    {l.status !== 'ready' && <><Notice error={l.status === 'unusable'}>{l.status === 'unusable' ? 'No usable lecture content. Select a ready lecture to generate a quiz.' : 'Upload accepted. Process the material before generating a quiz.'}</Notice>{service.process && <button onClick={process} disabled={processing}>{processing ? 'Processing…' : 'Process material'}</button>}</>}</section>
+    {l.status !== 'ready' && <><Notice error={service.mode === 'real' ? conversion.error : l.status === 'unusable'}>{service.mode === 'real' ? conversion.message : l.status === 'unusable' ? 'No usable lecture content. Select a ready lecture to generate a quiz.' : 'Upload accepted. Process the material before generating a quiz.'}</Notice>{service.process && (service.mode !== 'real' || conversion.canProcess) && <button onClick={process} disabled={processing}>{processing ? 'Processing…' : 'Process material'}</button>}</>}
+    {service.mode === 'real' && <Notice error>{error}</Notice>}</section>
     {student && l.status === 'ready' && <section><h2>{quiz ? 'Quiz preview' : 'Lecture quiz'}</h2>
     {quiz ? <><Notice>Quiz available · {quiz.items.length} {service.mode === 'real' ? 'generated' : 'fixture-based'} questions.</Notice><CourseLink to={'/quizzes/' + quiz.id} button>Start quiz</CourseLink><Questions rows={quiz.questions}/></> :
-    <><p>{service.mode === 'real' ? 'Generate ten questions from the converted lecture material.' : 'Generate ten questions from the course’s sample question bank.'}</p><Notice error>{error}</Notice>{busy && <Notice>{service.mode === 'real' ? 'Generating quiz…' : 'Generating sample quiz…'}</Notice>}
+    <><p>{service.mode === 'real' ? 'Generate ten questions from the converted lecture material.' : 'Generate ten questions from the course’s sample question bank.'}</p>{service.mode !== 'real' && <Notice error>{error}</Notice>}{busy && <Notice>{service.mode === 'real' ? 'Generating quiz…' : 'Generating sample quiz…'}</Notice>}
       <button className="primary" disabled={busy} onClick={generate}>{error ? 'Retry generation' : 'Generate quiz'}</button></>}</section>}
     <CourseLink to="?view=materials">Back to lecture materials</CourseLink></>
 }

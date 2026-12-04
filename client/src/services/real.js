@@ -112,7 +112,27 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
       if (selectedTopicIds.some(topicId => !allowed.has(topicId))) throw Error('One of the selected topics does not belong to this course.')
       const response = await checked(epoch, () => api.uploadMaterial(courseId, file, [...selectedTopicIds], uuid())); assertIdentity(epoch); const material = materialView(response.data); state.materials.set(courseId, [...service.materials(courseId), material]); notify(); return material.id
     },
-    async process(courseId, materialId) { const epoch = identityEpoch; service.access(courseId); const response = await checked(epoch, () => api.processMaterial(courseId, materialId)); assertIdentity(epoch); const next = materialView(response.data); state.materials.set(courseId, service.materials(courseId).map(value => value.id === materialId ? next : value)); notify(); return next },
+    async process(courseId, materialId) {
+      const epoch = identityEpoch; service.access(courseId)
+      try {
+        const response = await checked(epoch, () => api.processMaterial(courseId, materialId)); assertIdentity(epoch)
+        const next = materialView(response.data); state.materials.set(courseId, service.materials(courseId).map(value => value.id === materialId ? next : value)); notify(); return next
+      } catch (error) {
+        assertIdentity(epoch)
+        // A rejected conversion can still have changed persistent state. Reconcile, never assume failure or retryability.
+        try {
+          const response = await checked(epoch, () => api.materials(courseId)); assertIdentity(epoch)
+          if (!Array.isArray(response.data?.items)) throw Error('Invalid material list.')
+          const next = response.data.items.find(value => (value.materialId || value.id) === materialId)
+          if (!next) throw Error('Material status unavailable.')
+          state.materials.set(courseId, service.materials(courseId).map(value => value.id === materialId ? materialView(next) : value)); notify()
+        } catch (refreshError) {
+          assertIdentity(epoch)
+          state.materials.set(courseId, service.materials(courseId).map(value => value.id === materialId ? { ...value, status: 'unknown' } : value)); notify()
+        }
+        throw error
+      }
+    },
     async generate(courseId, materialId) { const epoch = identityEpoch; service.access(courseId, 'Student'); const response = await checked(epoch, () => api.generateQuiz(courseId, materialId, uuid())); assertIdentity(epoch); const quiz = quizView(response.data); state.quizzes.set(quiz.id, quiz); notify(); return quiz.id },
     async practice(courseId, resultId) {
       service.access(courseId, 'Student'); const epoch = identityEpoch
