@@ -2,13 +2,13 @@ const { claimFields, claimable, contentFor, failureCode, leaseMs, conflict } = r
 const express = require('express');
 const multer = require('multer');
 const { randomUUID } = require('node:crypto');
-const { validateUpload } = require('./material-repository');
+const { validateUpload, materialLimit } = require('./material-repository');
 const { validateQuizCandidates } = require('./quiz-validation');
-const mimeByFormat = { PDF: 'application/pdf', PPTX: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', MP3: 'audio/mpeg', WAV: 'audio/wav' };
+const mimeByFormat = { PDF: 'application/pdf', PPTX: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', MP3: 'audio/mpeg', WAV: 'audio/wav', MP4: 'video/mp4' };
 
 function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsForCourse = () => [], topicRepository = null, quizService = null, recheckCourse = async () => true }) {
   const router = express.Router({ mergeParams: true });
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: Number(process.env.MATERIAL_MAX_BYTES || 25 * 1024 * 1024), files: 1, fields: 2 } });
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: materialLimit(), files: 1, fields: 2 } });
   function actor(req, res, next) { const principal = req.user || req.app.locals.principalResolver?.(req); if (!principal) return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' } }); if (!['Student','Teacher'].includes(principal.role)) return res.status(403).json({error:{code:'FORBIDDEN',message:'Learning access requires Student or Teacher.'}}); req.principal = principal; next(); }
   function courseAccess(req, res, next) { if (!authorizeCourse(req.principal, req.params.courseId)) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Course is unavailable.' } }); next(); }
   async function availableTopics(courseId) { if (topicRepository?.listTopics) return topicRepository.listTopics(courseId); if (repository.listTopics) return repository.listTopics(courseId); return topicsForCourse(courseId); }

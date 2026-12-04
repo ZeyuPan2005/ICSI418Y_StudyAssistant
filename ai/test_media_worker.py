@@ -36,6 +36,24 @@ class MediaTests(unittest.TestCase):
             self.assertEqual(decode_audio(b'fixture', '../untrusted.wav'), (wav(), 1))
         self.assertTrue(all(not p.exists() for p in paths))
 
+    def test_mp4_audio_only_and_missing_audio(self):
+        commands = []
+        def run(args):
+            commands.append(args)
+            self.assertIn('mov', args)
+            if '-show_entries' in args:
+                return b'{"streams":[{"duration":"1"}]}'
+            self.assertIn('-vn', args)
+            self.assertIn('0:a:0', args)
+            Path(args[-1]).write_bytes(wav())
+            return b''
+        with patch('ai.processors.media_processor._run', side_effect=run):
+            self.assertEqual(decode_audio(b'fixture', 'lecture.mp4'), (wav(), 1))
+        self.assertEqual(len(commands), 2)
+        with patch('ai.processors.media_processor._run', return_value=b'{"streams":[]}') as call:
+            with self.assertRaises(ValueError): decode_audio(b'fixture', 'silent.mp4')
+            self.assertEqual(call.call_count, 1)
+
     def test_invalid_probe_and_duration(self):
         for info in ({'streams':[]}, {'streams':[{'duration':'601'}]}, {'streams':[{'duration':'nan'}]}):
             with patch('ai.processors.media_processor._run', return_value=json.dumps(info).encode()) as run:
@@ -98,7 +116,8 @@ class DispatchTests(unittest.IsolatedAsyncioTestCase):
             for name,mime in [('x.pdf','application/pdf'),('x.pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation')]:
                 self.assertEqual(await service.convertMaterial(b'x',name,mime),data)
             self.assertEqual((await service.convertMaterial(b'x','x.wav','audio/wav'))['transcript'],transcript)
-            with self.assertRaises(ValueError): await service.convertMaterial(b'x','x.mp4','video/mp4')
+            self.assertEqual((await service.convertMaterial(b'x','x.mp4','video/mp4'))['transcript'],transcript)
+            with self.assertRaises(ValueError): await service.convertMaterial(b'x','x.mp4','audio/wav')
 
     async def test_file_limit_is_shared(self):
         from ai.services import conversion_service as service

@@ -1,6 +1,7 @@
 import asyncio
 import os
 import math
+import json
 from threading import BoundedSemaphore
 try:
     from ai.processors.pdf_processor import extractPDF
@@ -44,6 +45,7 @@ SUPPORTED = {
     ".pptx": {"application/vnd.openxmlformats-officedocument.presentationml.presentation"},
     ".mp3": {"audio/mpeg"},
     ".wav": {"audio/wav", "audio/x-wav"},
+    ".mp4": {"video/mp4"},
 }
 
 _conversion_gate = BoundedSemaphore(1)
@@ -87,4 +89,6 @@ async def _convert(fileBytes, fileName, contentType):
         raise ValueError("Conversion returned no usable content.")
     if transcript is not None:
         convertedContent['transcript'] = transcript
+    if len(json.dumps(convertedContent, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) > 8 * 1024 * 1024:
+        raise ValueError('Converted content exceeds supported size')
     return convertedContent

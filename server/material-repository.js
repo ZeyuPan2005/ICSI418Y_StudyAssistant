@@ -8,10 +8,17 @@ const formats = new Map([
   ['.pptx', new Set(['application/vnd.openxmlformats-officedocument.presentationml.presentation'])],
   ['.mp3', new Set(['audio/mpeg'])],
   ['.wav', new Set(['audio/wav', 'audio/x-wav'])],
+  ['.mp4', new Set(['video/mp4'])],
 ]);
 
 function safeFilename(filename) { return path.basename(filename || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120); }
-function validateUpload(file, topicIds, maxBytes = Number(process.env.MATERIAL_MAX_BYTES || 25 * 1024 * 1024)) {
+const MAX_MATERIAL_BYTES = 25 * 1024 * 1024;
+function materialLimit() {
+  const bytes = Number(process.env.MATERIAL_MAX_BYTES || MAX_MATERIAL_BYTES);
+  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MAX_MATERIAL_BYTES) throw Error('Invalid material file size limit.');
+  return bytes;
+}
+function validateUpload(file, topicIds, maxBytes = materialLimit()) {
   if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) throw Object.assign(new Error('A non-empty file is required.'), { code: 'INVALID_FILE', status: 400 });
   if (file.buffer.length > maxBytes) throw Object.assign(new Error('File exceeds the maximum supported size.'), { code: 'FILE_TOO_LARGE', status: 413 });
   const ext = path.extname(file.originalname || '').toLowerCase();
@@ -35,4 +42,4 @@ function createMaterialRepository({ root = process.env.MATERIAL_STORAGE_ROOT || 
     async publishConversion(id,token,now,value){const m=materials.get(id);if(!owns(m,token,now))return null;const content=contentFor(id,value);Object.assign(m,{conversionStatus:'ready',convertedContent:content,conversionErrorCode:null});return {...m};}, get: id => materials.get(id), list: courseId => [...materials.values()].filter(x => x.courseId === courseId), async readFile(material) { return fs.readFile(material.filePath); }, createQuiz(quiz) { quizzes.set(quiz.quizId || quiz.id, quiz); return quiz; }, findQuizForOperation: async (studentId, operationId, courseId, materialId) => [...quizzes.values()].find(x => x.studentId === studentId && x.generationOperationId === operationId && (!courseId || x.courseId === courseId) && (!materialId || x.materialId === materialId)) || null };
 }
 
-module.exports = { createMaterialRepository, validateUpload, formats };
+module.exports = { createMaterialRepository, validateUpload, materialLimit, formats };

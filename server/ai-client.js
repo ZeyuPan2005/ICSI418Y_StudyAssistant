@@ -18,7 +18,7 @@ function createAIClient({ baseUrl = process.env.AI_INTERNAL_BASE_URL || 'http://
       try { body = text ? JSON.parse(text) : null; } catch { throw new AIServiceError('AI_INVALID_RESPONSE', 'AI service returned invalid JSON.', 502, requestId); }
       if (!response.ok) {
         const code = body?.error?.code || 'AI_SERVICE_ERROR';
-        throw new AIServiceError(code, 'AI service request failed.', response.status === 504 ? 504 : response.status >= 500 ? 503 : response.status === 413 ? 413 : 422, requestId);
+        throw new AIServiceError(code, 'AI service request failed.', response.status === 504 ? 504 : response.status >= 500 ? 503 : response.status === 413 ? 413 : response.status === 415 ? 415 : response.status === 401 ? 503 : 422, requestId);
       }
       if (!body?.data || typeof body.data !== 'object') throw new AIServiceError('AI_INVALID_RESPONSE', 'AI service returned an invalid response.', 502, requestId);
       return { data: body.data, requestId: body.requestId || requestId };
