@@ -2,7 +2,13 @@ export class ApiError extends Error {
   constructor(message, { status = 0, code = 'API_ERROR', details = null } = {}) { super(message); this.name = 'ApiError'; this.status = status; this.code = code; this.details = details }
 }
 
-export function createApiClient({ baseUrl = '', fetchImpl = fetch } = {}) {
+export function createApiClient({ baseUrl = '', fetchImpl = fetch, app = null } = {}) {
+  if (app !== null && !['student','teacher','admin'].includes(app)) throw new Error('Invalid application context.')
+  function scopedHeaders(headers = {}) {
+    const result = Object.fromEntries(Object.entries(headers).filter(([key]) => key.toLowerCase() !== 'x-study-app'))
+    if (app !== null) result['X-Study-App'] = app
+    return result
+  }
   let csrfToken = null
   let epoch = 0
   let authBusy = false
@@ -13,7 +19,7 @@ export function createApiClient({ baseUrl = '', fetchImpl = fetch } = {}) {
   async function initializeCsrf(expected) {
     if (!csrfPending) {
       const pending = (async () => {
-        const response = await fetchImpl(`${baseUrl}/api/auth/csrf`, { credentials: 'include' })
+        const response = await fetchImpl(`${baseUrl}/api/auth/csrf`, { credentials: 'include', headers: scopedHeaders() })
         if (!response.ok) throw new ApiError('Unable to initialize request protection.', { status: response.status, code: 'CSRF_BOOTSTRAP_FAILED' })
         const token = (await response.json()).data?.csrfToken
         assertEpoch(expected)
@@ -33,7 +39,7 @@ export function createApiClient({ baseUrl = '', fetchImpl = fetch } = {}) {
       const stateChanging = !['GET', 'HEAD', 'OPTIONS'].includes(method)
       if (stateChanging && !csrfToken) await initializeCsrf(expected)
       assertEpoch(expected)
-      const requestHeaders = { ...headers }
+      const requestHeaders = scopedHeaders(headers)
       const sentToken = csrfToken
       if (stateChanging && sentToken) requestHeaders['X-CSRF-Token'] = sentToken
       if (!formData && body !== undefined) requestHeaders['Content-Type'] = 'application/json'
@@ -65,11 +71,22 @@ export function createApiClient({ baseUrl = '', fetchImpl = fetch } = {}) {
   return {
     request,
     async me() { return request('/api/auth/me') },
+    async register(displayName, email, password) { return request('/api/auth/register', { method: 'POST', body: { displayName,email,password } }) },
     async login(email, password) { return authenticate('/api/auth/login', { email, password }, true) },
     async logout() { return authenticate('/api/auth/logout', undefined, false) },
     async courses() { return request('/api/courses') },
     async course(courseId) { return request(`/api/courses/${encodeURIComponent(courseId)}`) },
     async topics(courseId) { return request(`/api/courses/${encodeURIComponent(courseId)}/materials/topics`) },
+    async fetchMaterialFile(courseId, materialId) {
+      if (authBusy) throw new ApiError('An authentication operation is already running.', { code: 'AUTH_BUSY' })
+      const expected = epoch
+      try {
+        const response = await fetchImpl(`${baseUrl}/api/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(materialId)}/file`, { credentials: 'include', headers: scopedHeaders(), cache: 'no-store' })
+        assertEpoch(expected)
+        if (!response.ok) throw new ApiError('The material file is unavailable.', { status: response.status, code: 'MATERIAL_FILE_UNAVAILABLE' })
+        const blob = await response.blob(); assertEpoch(expected); return blob
+      } catch (error) { assertEpoch(expected); throw error }
+    },
     async materials(courseId) { return request(`/api/courses/${encodeURIComponent(courseId)}/materials`) },
     async uploadMaterial(courseId, file, topicIds, operationId) { const form = new FormData(); form.append('file', file); form.append('topicIds', JSON.stringify(topicIds)); return request(`/api/courses/${encodeURIComponent(courseId)}/materials`, { method: 'POST', body: form, formData: true, headers: { 'Upload-Operation-Id': operationId } }) },
     async processMaterial(courseId, materialId) { return request(`/api/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(materialId)}/process`, { method: 'POST', body: {} }) },
