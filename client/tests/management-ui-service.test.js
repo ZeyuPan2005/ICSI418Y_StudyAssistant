@@ -17,3 +17,8 @@ test('Admin restores without course reads and management response is rejected af
 test('Student registration sends only name email password and does not sign in automatically',async()=>{
   let sent;const service=createRealService({register:async(...args)=>{sent=args;return {data:{user:{role:'Student'}}}}});await service.register('Name','a@example.test','long-password');assert.deepEqual(sent,['Name','a@example.test','long-password']);assert.equal(service.session().actor,null)
 })
+
+test('membership picker searches active users by role and email, preserves scoped cursor and rejects other roles',async()=>{
+ const paths=[];const service=createRealService({me:async()=>({data:{user:{userId:'a',role:'Admin'}}}),request:async path=>{paths.push(path);return {data:{items:[{userId:'u',role:'Student',accountState:'active'},{userId:'v',role:'Teacher',accountState:'active'},{userId:'w',role:'Student',accountState:'disabled'}]},page:{nextCursor:'cursor'}}}})
+ await service.bootstrap();const first=await service.membershipCandidates('Student',' a+b@example.test ');assert.deepEqual(first.items.map(u=>u.userId),['u']);assert.equal(first.nextCursor,'cursor');await service.membershipCandidates('Student','a+b@example.test','cursor');assert.equal(paths[0],'/api/admin/users?limit=50&role=Student&accountState=active&q=a%2Bb%40example.test');assert.equal(paths[1],paths[0]+'&cursor=cursor');await assert.rejects(service.membershipCandidates('Admin'));await assert.rejects(service.membershipCandidates('Student','x'.repeat(101)))
+})

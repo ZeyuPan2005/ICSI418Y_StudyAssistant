@@ -84,7 +84,7 @@ try {
   await admin.getByRole('link',{name:'Users',exact:true}).click();await heading(admin,'Users');await admin.getByText('Browser Student',{exact:true}).waitFor()
   const newUser=await repositories.findUserByEmailAnyState('browser-student@example.test')
   await admin.getByRole('link',{name:'Courses',exact:true}).click();await admin.getByRole('link',{name:'Memberships',exact:true}).first().click();await heading(admin,'Memberships')
-  await admin.getByLabel('Student or Teacher user ID',{exact:true}).fill(newUser.id);await admin.getByRole('button',{name:'Create',exact:true}).click();await admin.getByText('Browser Student',{exact:true}).waitFor()
+  await admin.getByLabel('Search name or email',{exact:true}).fill('browser-student@example.test');await admin.getByRole('button',{name:'Search',exact:true}).click();await admin.getByRole('option',{name:'Browser Student — browser-student@example.test (Student)',exact:true}).waitFor({state:'attached'});await admin.getByLabel('Select user',{exact:true}).selectOption({label:'Browser Student — browser-student@example.test (Student)'});assert.equal(await admin.getByLabel('Select user',{exact:true}).inputValue(),newUser.id);await admin.getByRole('button',{name:'Assign selected user',exact:true}).click();await admin.getByText('Browser Student',{exact:true}).waitFor()
   await student.getByRole('button',{name:'Refresh courses',exact:true}).click();await heading(student,'Course dashboard')
   console.log('PASS public Student registration, no-course state and trusted assignment')
   assert.deepEqual(crashes,[])

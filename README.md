@@ -2,17 +2,13 @@
 
 ICSI 418Y Software Engineering team project. Study Assistant supports lecture materials, study quizzes, feedback, upcoming deadlines, and future targeted practice and teacher review.
 
-## Project status
+## Project status — Milestone 5 candidate
 
-- **Current baseline:** `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`. React/Vite Demo and Real API modes, Express, the private Python FastAPI service and MongoDB/memory repositories are present.
-- **As-built path:** React calls Express; Express authenticates and authorizes, stores protected material metadata/bytes, calls Python privately for conversion and quiz candidates, validates outputs, persists snapshots/Attempts/Results and returns safe DTOs. Python never serves the browser, writes MongoDB or grades submissions.
-- **Evidence status:** A live Windows smoke observation reported connected Atlas health and a PDF-to-Quiz-to-Result flow with records in `study_assistant_dev`. Automated regression evidence is mainly memory/mocked or Demo-based. The original acceptance criteria and NFRs are not all verified, so no selected story is declared Complete here.
-- **Current implementation target:** **US-01, US-02, US-03, US-05, US-06** (five of seven original MVP user stories). US-04 and US-07 remain original MVP stories and are incomplete in Real Mode.
-- **Historical boundary:** The earlier Phase 1 predefined-question-bank design remains preserved in AD-01 through AD-04 and M3 records. It is not silently replaced by the current material-grounded AI path.
-
-**Start here: [Team documentation and role-specific reading guide](docs/README.md).** Read the shared handoff first, then your responsibility folder. The older AD-01–04 are detailed references, **not required cover-to-cover reading for everybody**.
-
-See the [current architecture](docs/CURRENT_ARCHITECTURE.md) and [known-issues register](docs/KNOWN_ISSUES.md) for the as-built view, evidence boundaries and open work.
+- Three independent React applications (Student, Teacher, Admin) share one Express API and a private FastAPI AI service. The legacy Demo remains separate.
+- Core workflows: course and account management, material upload/conversion/retry, structured notes and transcripts, regular quizzes, targeted practice, teacher result review and deadlines.
+- PDF/PPTX extraction and MP3/WAV/MP4 audio processing are supported. MP4 visual content is not analyzed. Local Whisper can provide timestamps; a text-only API provider cannot.
+- At checkpoint `38058cb`, local logs report 139 automated tests, 13 browser scenarios (8 Demo, 5 real HTTP with simulated AI), and four builds passed. The developer reported successful live workflows including all five formats and service restart; detailed live evidence and six NFR measurements still need final review. This is not a claim that all original acceptance criteria or NFRs are verified.
+- Historical AD-01–04 and earlier milestone reports remain historical references. See [M5 implementation documents](docs/m5/) and [media integration](docs/m5/MEDIA_CONVERSION_INTEGRATION.md) for current design; earlier role guides may describe older checkpoints.
 
 ## Repository layout
 
@@ -37,52 +33,55 @@ See the [current architecture](docs/CURRENT_ARCHITECTURE.md) and [known-issues r
 
 The central cross-service agreement is [Express ↔ Python AI HTTP protocol](docs/backend/ai/PYTHON_HTTP_PROTOCOL.md). The [decision register](docs/team/DECISIONS.md) separates selected architectural choices from proposed transport details.
 
-## Run the local services
+## Run the local services (Windows)
 
-**Requirements:** Node.js 22.12+, npm, and the `icsi418y` Conda environment for Python. Use three terminals. The Express process loads `server/.env` only when `server.js` starts; keep credentials in that ignored file.
+Use Node.js 22.12+, npm, Python 3.11 and a Conda environment named `icsi418y`. Install Node dependencies with `npm ci` separately in `server/` and `client/`.
 
-### Express
+From Anaconda Prompt, create/activate the Python environment if not already present:
 
-```powershell
-cd server
-npm ci
-node server.js
-```
-
-The configured local ports are Express `9000`, Python `8001` and Vite `5173`. For Atlas mode, set `MONGO_URI`, `MONGO_DB_NAME=study_assistant_dev` and `SEED_DEVELOPMENT_DATA=true` in local `server/.env`. Fictional development accounts are documented in [server/README.md](server/README.md).
-
-### Python AI service
-
-```powershell
+```bat
+conda create -n icsi418y python=3.11
 conda activate icsi418y
-$env:AI_INTERNAL_SERVICE_KEY = '<same-development-key-as-server-env>'
-python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001
+conda install -c conda-forge fastapi uvicorn python-multipart python-dotenv openai pymupdf python-pptx pydantic
 ```
 
-Set `OPENAI_API_KEY` and optional `OPENAI_BASE_URL`, model and timeout variables only for an authorized live provider call. Automated tests use mocks.
+For the verified GPU transcription configuration, the developer installed the following after a dry run (the exact solver result can vary):
 
-### React
-
-```powershell
-cd client
-npm ci
-$env:VITE_API_MODE = 'real'
-npm run dev
+```bat
+conda install -c conda-forge pytorch-gpu cuda-version=12.8 openai-whisper --freeze-installed --dry-run
+conda install -c conda-forge pytorch-gpu cuda-version=12.8 openai-whisper --freeze-installed
 ```
 
-For Demo Mode, omit `VITE_API_MODE=real`; the frontend uses fixtures and browser-local state and does not require Express, Atlas or Python. Real Mode proxies `/api` to Express and never falls back to Demo data on an API error.
+The verified Windows environment used PyTorch 2.13.0, CUDA 12.8, Whisper 20250625, FFmpeg 9.1 and RTX 4060 Laptop GPU. CPU mode can use a suitable CPU PyTorch installation instead. FFmpeg and FFprobe must be available on PATH. Verify actual CUDA computation before setting `LOCAL_WHISPER_DEVICE=cuda`. First Whisper use may download model weights. Local transcription does not make text-generation offline.
 
-## Test the existing frontend Demo
+Copy `.env.example` to root `.env` and `server/.env.example` to `server/.env`; replace placeholders with authorized local credentials. Use the **same** private internal key for both. Provider base URL and model IDs must be supported by your authorized provider. Do not publish real keys or Conda exports containing environment variables. Preserve the existing material storage path if upgrading: moving it without migrating files can break old uploads. For a fresh deployment set a durable protected `MATERIAL_STORAGE_ROOT` outside the repository rather than relying on the OS temp directory.
 
-Run from `client/` after `npm ci`:
+For local development only, initialize the fictional seed accounts with `SEED_DEVELOPMENT_DATA=true`; Admin is explicitly provisioned with `node database/bootstrap-admin.js` from `server/` using the opt-in and credential variables in [server README](server/README.md). Clear bootstrap secrets afterward. Never seed or bootstrap against an unintended database.
 
-```sh
-npm test
-npm run build
-npm run test:browser
+### Unified local startup
+
+From the repository root with `icsi418y` active and all five ports free:
+
+```bat
+scripts\start-local.bat --check-only
+scripts\start-local.bat
 ```
 
-These primarily verify **Demo** behavior and do not prove Atlas durability, live AI relevance or full Real-mode acceptance. Browser tests default to Edge; `BROWSER_PATH` can select a compatible Chromium executable. Test screenshots are generated in ignored `client/test-results/screens/`.
+The launcher checks configuration, dependencies and ports, passes one matching internal key to both processes, then opens separate service consoles. It does not install dependencies, bootstrap Admin, migrate files, or clear databases. An explicitly inherited key takes precedence over both files; otherwise mismatched file keys stop startup. Inherited environment variables take precedence over file values. Startup reachability does not prove API authentication, provider availability or database durability. Stop each console with Ctrl+C. If startup fails, inspect and stop remaining consoles before retrying.
+
+| Application | URL |
+| --- | --- |
+| Student | http://localhost:5173 |
+| Teacher | http://localhost:5174 |
+| Admin | http://localhost:5175 |
+| Express | http://127.0.0.1:9000 |
+| Private AI | http://127.0.0.1:8001 |
+
+Manual startup remains supported: from root run `python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001`; from `server/` run `node server.js`; from `client/` run `npm run dev:student`, `npm run dev:teacher`, and `npm run dev:admin` in separate terminals. Configure identical `AI_INTERNAL_SERVICE_KEY` values before starting. The legacy Demo runs separately with `npm run dev:demo` (5176); it does not use real AI or Atlas.
+
+### Regression tests
+
+Run from root `python -m unittest ai.test_model_configuration ai.test_practice_generation ai.test_audio_provider ai.test_media_worker ai.test_conversion_http scripts.test_start_local -v`. Run `npm test` in both Node directories. In `client/`, build all four targets (`build:student`, `build:teacher`, `build:admin`, `build:demo`) and run `npm run test:browser` and `npm run test:apps` with the development frontend ports free. Browser tests default to Edge; `BROWSER_PATH` can select another Chromium executable. These tests do not establish live AI quality, Atlas durability or NFR measurement.
 
 ## Development collaboration
 

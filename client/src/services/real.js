@@ -168,6 +168,16 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
       const query = new URLSearchParams({limit: '50'}); if (cursor) query.set('cursor', cursor)
       return managementPage(await checked(epoch, () => api.request(`${path}?${query}`)))
     },
+    async membershipCandidates(role, search = '', cursor = null) {
+      const epoch = identityEpoch
+      if (authBusy || state.user?.role !== 'Admin') throw Error('Admin access is required.')
+      if (!['Student','Teacher'].includes(role) || typeof search !== 'string' || search.trim().length > 100) throw Error('Invalid user search.')
+      const query = new URLSearchParams({limit:'50', role, accountState:'active'})
+      if (search.trim()) query.set('q',search.trim())
+      if (cursor) query.set('cursor',cursor)
+      const page = managementPage(await checked(epoch, () => api.request(`${managementPath('Admin','users')}?${query}`)))
+      return {...page,items:page.items.filter(user=>user.role===role && user.accountState==='active' && typeof user.userId==='string' && user.userId.length>0)}
+    },
     async managementSave(resource, courseId, itemId, body) {
       const epoch = identityEpoch, role = state.user?.role
       if (authBusy) throw Error('Authentication operation in progress.')
