@@ -40,7 +40,7 @@ export function TeacherResults({ service, course }) {
     setDetail({ value: null, loading: selected !== id, error: '' })
     setSelected(selected === id ? null : id)
   }
-  return <section><div className="section-head"><h2>Student quiz results</h2><button onClick={() => load()} disabled={page.loading}>Refresh results</button></div>
+  return <section className="teacher-results"><div className="section-head"><h2>Student quiz results</h2><button onClick={() => load()} disabled={page.loading}>Refresh results</button></div>
     {page.loading ? <Notice>Loading submitted results…</Notice> : page.error ? <Notice error>{page.error}</Notice> : !page.items.length ? <p>No submitted results.</p> : <ul className="rows">{page.items.map(result => <li key={result.id}><div>
       <strong>{result.studentName} · {result.quizTitle}</strong><small>{result.kind === 'regular' ? 'Regular' : 'Practice'} quiz · Submitted <time dateTime={result.submittedAt}>{new Date(result.submittedAt).toLocaleString()}</time></small>
       <p>{result.score} / {result.total} · {result.percentage}%</p>

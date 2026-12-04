@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { once } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -52,6 +52,36 @@ try {
   assert.ok((await context.cookies()).some(c=>c.name==='study_teacher_session'))
   assert.ok((await context.cookies()).some(c=>c.name==='study_admin_session'))
   console.log('PASS simultaneous isolated role sessions and wrong-role login denial')
+  const screenshots=process.env.SCREENSHOT_DIR||'test-results/redesign-apps'
+  await mkdir(screenshots,{recursive:true})
+  for(const [role,page] of Object.entries(pages)){
+    await page.setViewportSize({width:1440,height:900})
+    const appearance=page.getByLabel('Appearance',{exact:true})
+    for(const theme of ['light','dark']){
+      await appearance.selectOption(theme)
+      await page.waitForFunction(value=>document.documentElement.dataset.theme===value,theme)
+      await page.screenshot({path:`${screenshots}/${role}-${theme}.png`,animations:'disabled'})
+    }
+    await appearance.selectOption('light')
+    await page.setViewportSize({width:390,height:844})
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${role} mobile layout overflows`)
+    await page.setViewportSize({width:1440,height:900})
+  }
+  console.log('PASS dedicated application themes and mobile width; screenshots captured')
+  await admin.getByText('Maya Chen',{exact:true}).waitFor()
+  await admin.getByLabel('Search this page',{exact:true}).fill('Maya')
+  await admin.getByText('Maya Chen',{exact:true}).waitFor()
+  assert.equal(await admin.getByText('Jordan Reed',{exact:true}).count(),0)
+  await admin.getByLabel('Search this page',{exact:true}).fill('')
+  await admin.getByLabel('Role',{exact:true}).selectOption('Teacher')
+  await admin.getByText('Jordan Reed',{exact:true}).waitFor()
+  assert.equal(await admin.getByText('Maya Chen',{exact:true}).count(),0)
+  await admin.getByLabel('Role',{exact:true}).selectOption('')
+  await admin.getByRole('button',{name:'Create user',exact:true}).click()
+  await admin.getByLabel('Display name',{exact:true}).waitFor()
+  await admin.getByRole('button',{name:'Cancel',exact:true}).click()
+  assert.equal(await admin.getByLabel('Display name',{exact:true}).count(),0)
+  console.log('PASS Admin page-local filters and creation form controls')
   await admin.getByRole('link',{name:'Courses',exact:true}).click();await heading(admin,'Courses')
   await admin.getByRole('link',{name:'Topics',exact:true}).first().click();await heading(admin,'Topics')
   await admin.getByLabel('Topic name',{exact:true}).fill('Browser integration topic');await admin.getByRole('button',{name:'Create',exact:true}).click();await admin.getByText('Browser integration topic',{exact:true}).waitFor()
@@ -73,6 +103,8 @@ try {
   await teacher.reload();await heading(teacher,'Topics');await teacher.getByRole('link',{name:'Lecture Materials',exact:true}).click();await heading(teacher,'Lecture materials');await teacher.getByRole('link',{name:'browser-video.mp4',exact:true}).click()
   await heading(teacher,'Structured lecture notes');await heading(teacher,'Original transcript');await teacher.getByText('00:00.000 – 00:01.250',{exact:true}).waitFor();assert.equal(conversionCalls,2)
   assert.equal(await teacher.getByRole('button',{name:'Generate quiz',exact:true}).count(),0)
+  await student.screenshot({path:`${screenshots}/student-lecture-fixture.png`,animations:'disabled',fullPage:true})
+  await teacher.screenshot({path:`${screenshots}/teacher-lecture-fixture.png`,animations:'disabled',fullPage:true})
   await student.getByRole('link',{name:'Course Dashboard',exact:true}).click();await heading(student,'Course dashboard')
   console.log('PASS MP4 upload, failed conversion retry, persisted notes and transcript shared with Teacher')
   await teacher.getByRole('button',{name:'Sign out',exact:true}).click();await heading(teacher,'Teacher sign in')

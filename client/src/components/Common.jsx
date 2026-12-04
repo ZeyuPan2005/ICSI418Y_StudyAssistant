@@ -5,7 +5,7 @@ export function usePath() {
   return (tail = '') => '/c/' + course + tail
 }
 export function Heading({ id, title, detail }) {
-  return <header className="heading"><span className="screen-id">{id}</span><h1>{title}</h1>{detail && <p>{detail}</p>}</header>
+  return <header className="heading"><span className="screen-id" data-screen-id={id}>{id}</span><h1>{title}</h1>{detail && <p>{detail}</p>}</header>
 }
 export function Notice({ children, error = false }) {
   if (!children) return null

@@ -6,6 +6,7 @@ import { createRealService } from '../services/real.js'
 import { createApiClient } from '../services/api.js'
 import '../styles/app.css'
 import '../styles/design-system.css'
+import '../styles/workspace.css'
 export function mountCourseApp(role) {
   const api = createApiClient({ app: role, baseUrl: import.meta.env.VITE_API_BASE_URL || '' })
   const service = createRealService(api)
