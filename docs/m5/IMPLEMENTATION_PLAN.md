@@ -1,6 +1,6 @@
 # M5-P4-01 — Consolidated Implementation Plan
 
-> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+> M5 final-release reference (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
 
 Status: proposed execution plan; code implementation not started by this document. Baseline `2800a798a29ee1bbb9e0fb364dbe9ccc851adbd1`. Date 2026-12-03. [Scope](REQUIREMENTS_AND_SCOPE.md) is developer-confirmed; P2/P3 mechanisms are prepared for review. Original M2 and assignment govern acceptance. All five team members must confirm scope/contributions; no assignments inferred here.
 

@@ -1,4 +1,4 @@
-# Current architecture — Milestone 5 candidate
+# Current architecture — Milestone 5 final release
 
 Functional baseline `a160a717119129d0e9396b7ed897c502c7b1305f`, December 4, 2026. As-built summary; original M2 IDs remain authoritative. Earlier M3 and AD-01–04 designs are historical, not a claim that all proposed features shipped. See [final evidence](m5/FINAL_ACCEPTANCE_EVIDENCE.md) for verification boundaries.
 

@@ -1,6 +1,6 @@
 # M5-P4-02 — Final Verification and Delivery Plan
 
-> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+> M5 final-release reference (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
 
 Status: planned verification, not executed. Baseline `2800a798a29ee1bbb9e0fb364dbe9ccc851adbd1`; record actual final Git SHA for every run. Inputs: original submitted M2, M5 assignment, [Scope](REQUIREMENTS_AND_SCOPE.md), [Implementation plan](IMPLEMENTATION_PLAN.md), [Data](DATA_MODEL_AND_PERSISTENCE.md), [Auth API](AUTHENTICATION_AND_ADMINISTRATION_API.md), [Practice API](QUIZ_AND_TARGETED_PRACTICE_API.md), [Teacher API](TEACHER_RESULT_REVIEW_API.md), [AI contract](AI_CONVERSION_AND_INTERNAL_HTTP_CONTRACT.md). Original acceptance text below is summarized from M2; expanded tests are proposed implementation checks. No historical test pass constitutes M5 acceptance.
 

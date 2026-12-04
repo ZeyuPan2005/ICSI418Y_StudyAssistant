@@ -57,15 +57,16 @@ Record trials in [measurement worksheet](NFR_MEASUREMENT_WORKSHEET.md); if time 
 
 M5-077: application process restart passed by operator confirmation (E5); database server restart and backup restoration not tested. Local protected file root must remain unchanged; Express sessions are memory-only. M5-078: 7/7 original stories, 21/21 criteria supported; supplemental checks reported passing. M5-079: evidence finalized; NFR-05/06 pass by operator confirmation, NFR-01/02/03/04 Unverified with reasons. M5-080: README/config reviewed, verified local setup recorded; clean-machine installation not tested. M5-081: current diagrams and cross-references updated; original M3 artifacts remain historical. M5-082/083: team-authored contributions, final PDF/video, exact demo matching Git commit, access and submission still pending. M5-075 option position variation and M5-076 performance optimization deferred; not original MVP scope. Do not assert team approval absent confirmation.
 
-### Release checklist (not yet authorized)
+### Release and submission checklist
 
 - [x] Record reported supplemental acceptance results and NFR outcomes or Unverified reasons.
-- [ ] Review documentation diff, confirm local Git clean after approved documentation commit; do not alter feature code.
+- [x] Final evidence documentation committed at `dd1c3c8`; functional baseline remains `a160a71`.
 - [ ] Confirm real `.env`, Conda exports, credentials, recordings, generated files not tracked; historical credential rotation remains operator responsibility.
 - [ ] Team confirms scope and each member writes own account of actual contributions (joint 25%, five individual 15% each).
 - [ ] Record approximately 10-minute narrated demo around UC-01–05 plus US-07; IDs, observable actions/results, at least one failure, each member introduces self and demonstrates own contribution. Show incomplete workflow stop if any.
 - [ ] Review final design changes since M3, include architecture/ER changes and actual screenshots of changed UI; reference unchanged artifacts.
-- [ ] Approve push/merge/tag separately; verify instructor and TA repository access and exact demo SHA link in report.
+- [x] Published `main` and tag `v1.0.0-m5` at `dd1c3c8` (operator Git output).
+- [ ] Verify instructor and TA can open the submission link and record exact demo SHA/tag in report.
 - [ ] One member uploads `Team01- Final Report.pdf` and `Team01- Final Demo` to Brightspace. Due Dec 7, 2026; grace through Dec 10, 11:59 pm.
 
 No claim of deployment, production readiness, full NFR compliance or final submission is made.

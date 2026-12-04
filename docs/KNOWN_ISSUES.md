@@ -1,4 +1,4 @@
-# Known issues and follow-up — M5 candidate
+# Known issues and follow-up — M5 final release
 
 Baseline `a160a71`; earlier KI IDs preserved for tracking. Evidence and manual confirmations are distinguished in [final acceptance evidence](m5/FINAL_ACCEPTANCE_EVIDENCE.md).
 
@@ -26,4 +26,4 @@ Baseline `a160a71`; earlier KI IDs preserved for tracking. Evidence and manual c
 | M5-UI-002 | Addressed | Searchable membership selector, explicit accessible label; integrated browser regression PASS |
 | M5-ENV-001 | Addressed in local setup | Matching internal key, preflight and timeout order; final startup reported working. Keep actual `.env` out of Git. |
 
-Remaining report gates: team contribution confirmation and final demo/release. Supplemental MVP checks and keyboard/network checks reported passing; remaining NFR limitations explicitly recorded. Review actual criteria in [acceptance matrix](requirements/ACCEPTANCE_MATRIX.md). The code-freeze candidate is not a production security audit. Historical credential rotation must be confirmed by owners.
+Remaining report gates: team contribution confirmation and final demo, instructor/TA access and course submission. Supplemental MVP checks and keyboard/network checks reported passing; remaining NFR limitations explicitly recorded. Review actual criteria in [acceptance matrix](requirements/ACCEPTANCE_MATRIX.md). The published course-project release is not a production security audit. Historical credential rotation must be confirmed by owners.

@@ -1,6 +1,6 @@
 # Backend ↔ Persistence contract
 
-> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](../m5/FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+> M5 final-release reference (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](../m5/FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
 
 **Python isolation:** The independent Python service never connects to Atlas. Express receives model results over private HTTP and calls approved repositories to store converted content, Quiz snapshots and optional ResultFeedback. [Internal protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md).
 

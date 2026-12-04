@@ -1,6 +1,6 @@
 # M5-066–073 — Media conversion integration
 
-> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+> M5 final-release reference (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
 
 Implementation handoff for the shared Express backend and independent Student/Teacher applications. The previous PDF/PPTX extraction, transcription providers, concept generation, regular quiz and practice services are reused; no second AI pipeline is introduced.
 

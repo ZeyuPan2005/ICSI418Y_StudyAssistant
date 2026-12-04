@@ -1,6 +1,6 @@
 # Requirements Traceability
 
-> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](../m5/FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+> M5 final-release reference (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](../m5/FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
 
 > **Historical baseline note (2026-11-24 text preserved):** The original traceability wording records the pre-integration plan and predefined Question Bank assumptions. The current implementation is documented in [CURRENT_ARCHITECTURE](../CURRENT_ARCHITECTURE.md) at `a229d3f`; a bounded live Atlas/PDF smoke observation is recorded in the [acceptance matrix](ACCEPTANCE_MATRIX.md). That observation does not change the original requirements or mark criteria accepted.
 

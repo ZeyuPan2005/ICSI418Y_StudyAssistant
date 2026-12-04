@@ -1,41 +1,47 @@
 # Study Assistant
 
-ICSI 418Y Software Engineering team project. Study Assistant supports lecture materials, study quizzes, feedback, upcoming deadlines, targeted practice, and teacher review.
+**ICSI 418Y Software Engineering · Team 01 · Milestone 5**
 
-## Project status — Milestone 5 candidate
+Study Assistant helps students turn lecture materials into notes, quizzes and targeted practice, while teachers manage course resources, deadlines and review submitted results. Administrators manage accounts, courses, topics and memberships.
 
-- Three independent React applications (Student, Teacher, Admin) share one Express API and a private FastAPI AI service. The legacy Demo remains separate.
-- Core workflows: course and account management, material upload/conversion/retry, structured notes and transcripts, regular quizzes, targeted practice, teacher result review and deadlines.
-- PDF/PPTX extraction and MP3/WAV/MP4 audio processing are supported. MP4 visual content is not analyzed. Local Whisper can provide timestamps; a text-only API provider cannot.
-- At checkpoint `a160a71`, local logs report 145 automated tests, 13 browser scenarios (8 Demo, 5 real HTTP with simulated AI), and four builds passed. The developer reported successful live workflows including all five formats and service restart; the final [acceptance evidence](docs/m5/FINAL_ACCEPTANCE_EVIDENCE.md) distinguishes manual observations from automated results and lists remaining NFR and acceptance checks. This is not a claim that all original acceptance criteria or NFRs are verified.
-- Historical AD-01–04 and earlier milestone reports remain historical references. See [M5 implementation documents](docs/m5/) and [media integration](docs/m5/MEDIA_CONVERSION_INTEGRATION.md) for current design; earlier role guides may describe older checkpoints.
+## Final project version
 
-## Repository layout
+- Published functional release: [`v1.0.0-m5`](https://github.com/ZeyuPan2005/ICSI418Y_StudyAssistant/tree/v1.0.0-m5), commit `dd1c3c8` (December 4, 2026).
+- Functional regression baseline: `a160a71`; subsequent release documentation and this proposed repository cleanup do not change application code.
+- Original MVP: **7/7 user stories (100%), 21/21 acceptance criteria**, supported by automated evidence and developer-reported live checks. All five critical use cases have passing evidence. This is not independent certification.
+- NFRs: 2 reported passes, 4 Unverified (including partially verified security). See [final evidence](docs/m5/FINAL_ACCEPTANCE_EVIDENCE.md).
 
-| Path | Purpose |
+## Features
+
+| Role | Core workflows |
 | --- | --- |
-| [client/](client/) | Runnable React/Vite Demo and Real API client |
-| [server/](server/README.md) | Node/Express integration server with Auth/Course/Deadline, Materials and Quiz boundaries |
-| [docs/](docs/README.md) | Role-first onboarding, HTTP/AI/persistence contracts, requirements and design references |
-| [legacy/](legacy/README.md) | Historical AutoNote experiments; **not** the approved Python AI service |
-| [.gitignore](.gitignore) | Ignore environment files and generated artifacts |
+| Student | Upload/read materials, view notes and transcripts, generate ten-question quizzes, submit answers, review feedback, targeted practice, upcoming deadlines |
+| Teacher | Upload/read course materials, manage assigned course topics and deadlines, review submitted results and answers |
+| Admin | Create/manage Student and Teacher accounts, courses, topics and memberships; archive/restore or revoke/restore where supported |
 
-### Who reads what?
+PDF and PPTX use document extraction. MP3, WAV and MP4 use audio decoding and transcription; MP4 visual content is not analyzed. Local Whisper can provide timestamps; the remote text-only transcription path does not. Text generation uses a configured remote LLM. Admin, MP4 and local transcription are extensions, not additional original MVP stories.
 
-| Responsibility | First document |
-| --- | --- |
-| **All five** | [docs/README.md](docs/README.md), [team roles](docs/team/TEAM_ASSIGNMENTS.md), [acceptance](docs/requirements/ACCEPTANCE_MATRIX.md), [public HTTP agreement](docs/contracts/HTTP_API.md) |
-| **Frontend** | [Frontend guide](docs/frontend/README.md) |
-| **Database** | [Database guide](docs/database/README.md) |
-| **Backend A — Express/Auth/Deadlines** | [Backend A guide](docs/backend/express/README.md) |
-| **Backend B — Materials/Python AI** | [Backend B guide](docs/backend/ai/README.md) |
-| **Backend C — Quiz/Grading/Results** | [Backend C guide](docs/backend/learning/README.md) |
+## System architecture
 
-The central cross-service agreement is [Express ↔ Python AI HTTP protocol](docs/backend/ai/PYTHON_HTTP_PROTOCOL.md). The [decision register](docs/team/DECISIONS.md) separates selected architectural choices from proposed transport details.
+```mermaid
+flowchart LR
+    S[Student React] --> E[Express API]
+    T[Teacher React] --> E
+    A[Admin React] --> E
+    E --> M[(MongoDB)]
+    E --> F[Protected file storage]
+    E --> P[Private FastAPI]
+    P --> W[FFmpeg / Whisper or audio API]
+    P --> L[Remote text LLM]
+```
+
+Express owns authorization, sessions, persistence, quiz validation and deterministic grading. Python returns conversion and quiz candidates; it does not serve browsers or write MongoDB. See [as-built architecture](docs/CURRENT_ARCHITECTURE.md).
 
 ## Run the local services (Windows)
 
 Use Node.js 22.12+, npm, Python 3.11 and a Conda environment named `icsi418y`. Install Node dependencies with `npm ci` separately in `server/` and `client/`.
+
+For the full five-service workflow, obtain authorized MongoDB and text-generation provider credentials. For a no-credentials walkthrough, see [Demo mode](client/README.md#legacy-demo).
 
 From Anaconda Prompt, create/activate the Python environment if not already present:
 
@@ -51,6 +57,8 @@ For the verified GPU transcription configuration, the developer installed the fo
 conda install -c conda-forge pytorch-gpu cuda-version=12.8 openai-whisper --freeze-installed --dry-run
 conda install -c conda-forge pytorch-gpu cuda-version=12.8 openai-whisper --freeze-installed
 ```
+
+The GPU installation is optional if using remote transcription; CPU local mode still needs PyTorch and Whisper. FFmpeg/FFprobe are required for media processing with either provider. See [AI service configuration](ai/README.md).
 
 The verified Windows environment used PyTorch 2.13.0, CUDA 12.8, Whisper 20250625, FFmpeg 9.1 and RTX 4060 Laptop GPU. CPU mode can use a suitable CPU PyTorch installation instead. FFmpeg and FFprobe must be available on PATH. Verify actual CUDA computation before setting `LOCAL_WHISPER_DEVICE=cuda`. First Whisper use may download model weights. Local transcription does not make text-generation offline.
 
@@ -79,17 +87,36 @@ The launcher checks configuration, dependencies and ports, passes one matching i
 
 Manual startup remains supported: from root run `python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001`; from `server/` run `node server.js`; from `client/` run `npm run dev:student`, `npm run dev:teacher`, and `npm run dev:admin` in separate terminals. Configure identical `AI_INTERNAL_SERVICE_KEY` values before starting. For fictional development seed sign-in, use `student@example.test` / `student-pass` and `teacher@example.test` / `teacher-pass` only in the isolated seeded database. Admin requires explicit bootstrap and a locally chosen password (minimum 12 characters); see server README. Assign additional test accounts through Admin before learning workflows. The legacy Demo runs separately with `npm run dev:demo` (5176); it does not use real AI or Atlas.
 
-### Regression tests
+### Regression commands
 
 Run from root `python -m unittest ai.test_model_configuration ai.test_practice_generation ai.test_audio_provider ai.test_media_worker ai.test_conversion_http scripts.test_start_local -v`. Run `npm test` in both Node directories. In `client/`, build all four targets (`build:student`, `build:teacher`, `build:admin`, `build:demo`) and run `npm run test:browser` and `npm run test:apps` with the development frontend ports free. Browser tests default to Edge; `BROWSER_PATH` can select another Chromium executable. These tests do not establish live AI quality, Atlas durability or NFR measurement.
 
-## Development collaboration
+## Testing and verification
 
-1. Read [role ownership](docs/team/TEAM_ASSIGNMENTS.md) and your role guide; agree the interface details marked OPEN before integration.
-2. Create a task-focused branch; prefer small Pull Requests and review by another team member.
-3. Preserve Demo behavior while implementing real API-backed flows. Never fall back to Demo identities, simulated grades or fixtures when a real API fails.
-4. Backend A owns shared Express configuration/security; Backend B owns private Python AI processing and Material routes; Backend C owns Quiz/Attempt/Result workflows; Database owns the persistence boundary; Frontend consumes Express only.
-5. Run and report relevant tests, plus real end-to-end evidence for every story marked Complete. Document limitations and individual contributions.
-6. Do not commit model/API keys, service-to-service secrets, authentic student recordings/answers, local environment files or generated artifacts.
+At `a160a71`, the Windows regression recorded 71 backend, 46 frontend and 28 Python tests (145 total), 8 Demo and 5 real-HTTP simulated-AI browser scenarios, and four successful builds. Developer-reported live checks cover all five file formats, learning workflows, role management and application restart. Automated tests do not establish live model quality, full security, or performance compliance.
 
-**Security:** Historical [AutoNote](legacy/AutoNote/README.md) is experimental and must not be executed or imported as the current Python service without separate review. See the [security audit](docs/archive/AUTONOTE_IMPORT_REVIEW.md); historical exposed credentials may still require revocation/rotation.
+- [MVP acceptance matrix](docs/requirements/ACCEPTANCE_MATRIX.md)
+- [Final acceptance evidence](docs/m5/FINAL_ACCEPTANCE_EVIDENCE.md)
+- [NFR measurement worksheet](docs/m5/NFR_MEASUREMENT_WORKSHEET.md)
+- [Known issues and limits](docs/KNOWN_ISSUES.md)
+
+## Repository structure
+
+| Path | Purpose |
+| --- | --- |
+| [client/](client/README.md) | Three React applications, legacy Demo and frontend tests |
+| [server/](server/README.md) | Express API, repositories, authorization and backend tests |
+| [ai/](ai/README.md) | Private FastAPI conversion, transcription and quiz services |
+| [scripts/](scripts/) | Windows startup and configuration tests |
+| [docs/](docs/README.md) | Final evidence, current contracts and historical designs |
+| [legacy/](legacy/README.md) | Historical AutoNote experiments; not runtime dependencies |
+
+## Limitations and responsible use
+
+This is a course-project release, not a production deployment or security certification. Sessions are process-local; application restart requires fresh login. Original files require durable protected storage and separate backup. Remote audio was not reverified after local Whisper integration; MP4 is audio-only. NFR-01–04 remain Unverified, with NFR-03 partially verified. Do not upload real student records or recordings without appropriate authorization. Use isolated fictional data and authorized provider credentials.
+
+Historical AutoNote must not be run/imported as the current AI service. See [import and security review](docs/archive/AUTONOTE_IMPORT_REVIEW.md). Credential owners must confirm rotation and authorization to retain historical code publicly; this README grants no license to third-party code.
+
+## Team and documentation
+
+Team 01 course project. See the [documentation hub](docs/README.md), [M5 technical index](docs/m5/README.md) and [historical team assignments](docs/team/TEAM_ASSIGNMENTS.md). Individual contributions are confirmed by each member in the course report. Historical AD-01–04 and earlier milestone records are preserved, not current runtime instructions.
