@@ -1,0 +1,97 @@
+// Real HTTP against an isolated memory backend; never load server/.env or call AI.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { once } from 'node:events'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+const require = createRequire(import.meta.url)
+const {createApp}=require('../../server/server.js')
+const {createMemoryRepositories}=require('../../server/database/memory-repositories.js')
+const {seedData}=require('../../server/database/seed.js')
+const {bootstrapAdmin}=require('../../server/database/bootstrap-admin.js')
+const roles=[['student',5173],['teacher',5174],['admin',5175]]
+for(const [role,port] of roles) process.env[role.toUpperCase()+'_PUBLIC_ORIGIN']=`http://localhost:${port}`
+process.env.AUTH_LEGACY_ENABLED='false'
+process.env.NODE_ENV='test'
+if(process.env.MONGO_URI)throw Error('Browser integration requires isolated memory mode.')
+const storage=await mkdtemp(join(tmpdir(),'study-apps-'))
+const previews=[];let backend,browser
+try {
+  const repositories=createMemoryRepositories(seedData())
+  await bootstrapAdmin(repositories,{BOOTSTRAP_ADMIN:'true',ADMIN_BOOTSTRAP_EMAIL:'admin@example.test',ADMIN_BOOTSTRAP_DISPLAY_NAME:'Test Admin',ADMIN_BOOTSTRAP_PASSWORD:'test-admin-password'})
+  backend=createApp({repositories,materialStorageRoot:storage,aiClient:{convert(){throw Error('AI must not be called')},generateQuiz(){throw Error('AI must not be called')}}}).listen(0,'127.0.0.1')
+  await once(backend,'listening')
+  for(const [role,port] of roles){
+    const root=fileURLToPath(new URL(`../apps/${role}/`,import.meta.url))
+    previews.push(await preview({configFile:false,root,preview:{host:'localhost',port,strictPort:true,proxy:{'/api':`http://127.0.0.1:${backend.address().port}`}}}))
+  }
+  process.env.NODE_ENV='test' // Vite preview must not turn local test cookies into production cookies.
+  browser=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:'msedge'})
+  const context=await browser.newContext(), pages={};const crashes=[]
+  for(const [role,port] of roles){const page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>crashes.push(e.message));await page.goto(`http://localhost:${port}`);pages[role]=page}
+  const heading=(page,name)=>page.getByRole('heading',{name,exact:true}).first().waitFor()
+  async function login(page,email,password){await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click()}
+  const {student,teacher,admin}=pages
+  await heading(student,'Student sign in');await heading(teacher,'Teacher sign in');await heading(admin,'Admin sign in')
+  await login(student,'student@example.test','student-pass');await heading(student,'Course dashboard')
+  await login(teacher,'student@example.test','student-pass');await teacher.getByRole('alert').first().waitFor();await heading(teacher,'Teacher sign in')
+  await login(teacher,'teacher@example.test','teacher-pass');await heading(teacher,'Course dashboard')
+  await login(admin,'admin@example.test','test-admin-password');await heading(admin,'Users')
+  assert.ok((await context.cookies()).some(c=>c.name==='study_student_session'))
+  assert.ok((await context.cookies()).some(c=>c.name==='study_teacher_session'))
+  assert.ok((await context.cookies()).some(c=>c.name==='study_admin_session'))
+  console.log('PASS simultaneous isolated role sessions and wrong-role login denial')
+  await admin.getByRole('link',{name:'Courses',exact:true}).click();await heading(admin,'Courses')
+  await admin.getByRole('link',{name:'Topics',exact:true}).first().click();await heading(admin,'Topics')
+  await admin.getByLabel('Topic name',{exact:true}).fill('Browser integration topic');await admin.getByRole('button',{name:'Create',exact:true}).click();await admin.getByText('Browser integration topic',{exact:true}).waitFor()
+  await teacher.getByRole('link',{name:'Topic Management',exact:true}).click();await heading(teacher,'Topics');await teacher.getByText('Browser integration topic',{exact:true}).waitFor()
+  await teacher.getByLabel('Topic name',{exact:true}).fill('Teacher integration topic');await teacher.getByRole('button',{name:'Create',exact:true}).click();await teacher.getByText('Teacher integration topic',{exact:true}).waitFor()
+  await admin.getByRole('button',{name:'Refresh / first page'}).click();await admin.getByText('Teacher integration topic',{exact:true}).waitFor()
+  console.log('PASS Admin and assigned Teacher share course Topic management')
+  await teacher.getByRole('button',{name:'Sign out',exact:true}).click();await heading(teacher,'Teacher sign in')
+  await student.reload();await heading(student,'Course dashboard');await admin.reload();await heading(admin,'Topics');await admin.getByText('Teacher integration topic',{exact:true}).waitFor()
+  console.log('PASS Teacher logout does not end Student or Admin sessions')
+  await student.getByRole('button',{name:'Sign out',exact:true}).click();await heading(student,'Student sign in')
+  await student.getByRole('button',{name:'Register as Student'}).click();await student.getByLabel('Display name',{exact:true}).fill('Browser Student');await student.getByLabel('Email',{exact:true}).fill('browser-student@example.test');await student.getByLabel('Password',{exact:true}).fill('browser-test-password');await student.getByRole('button',{name:'Create account'}).click();await student.getByText('Account created. Sign in to view assigned courses.').waitFor()
+  await login(student,'browser-student@example.test','browser-test-password');await heading(student,'No courses assigned yet')
+  await admin.getByRole('link',{name:'Users',exact:true}).click();await heading(admin,'Users');await admin.getByText('Browser Student',{exact:true}).waitFor()
+  const newUser=await repositories.findUserByEmailAnyState('browser-student@example.test')
+  await admin.getByRole('link',{name:'Courses',exact:true}).click();await admin.getByRole('link',{name:'Memberships',exact:true}).first().click();await heading(admin,'Memberships')
+  await admin.getByLabel('Student or Teacher user ID',{exact:true}).fill(newUser.id);await admin.getByRole('button',{name:'Create',exact:true}).click();await admin.getByText('Browser Student',{exact:true}).waitFor()
+  await student.getByRole('button',{name:'Refresh courses',exact:true}).click();await heading(student,'Course dashboard')
+  console.log('PASS public Student registration, no-course state and trusted assignment')
+  assert.deepEqual(crashes,[])
+} catch (error) {
+  console.error('=== INTEGRATION DIAGNOSTICS ===')
+  console.error('NODE_ENV:', process.env.NODE_ENV)
+
+  if (browser) {
+    for (const ctx of browser.contexts()) {
+      for (const page of ctx.pages()) {
+        console.error('PAGE:', page.url())
+        console.error(
+          'BODY:',
+          await page.locator('body').innerText()
+        )
+      }
+
+      console.error(
+        'COOKIES:',
+        (await ctx.cookies()).map(c => ({
+          name: c.name,
+          domain: c.domain,
+          secure: c.secure,
+          sameSite: c.sameSite
+        }))
+      )
+    }
+  }
+
+  throw error
+} finally {
+  await browser?.close();for(const server of previews)await new Promise(resolve=>server.httpServer.close(resolve));if(backend)await new Promise(resolve=>backend.close(resolve));await rm(storage,{recursive:true,force:true})
+}
