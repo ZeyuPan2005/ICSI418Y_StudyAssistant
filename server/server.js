@@ -13,6 +13,8 @@ const { createBackendA, defaultCourses, defaultMemberships, defaultAccounts } = 
 const { createAuthContext } = require('./auth-context');
 const { createAdminManagementService } = require('./admin-management-service');
 const { createAdminRouter } = require('./admin-router');
+const { createCourseManagementService } = require('./course-management-service');
+const { createTeacherTopicsRouter } = require('./course-management-router');
 const { createMemoryRepositories } = require('./database/memory-repositories');
 const { seedData, seedRepositories } = require('./database/seed');
 const { connectMongo, ensureIndexes, createMongoRepositories } = require('./database/mongo-repositories');
@@ -38,7 +40,10 @@ function createApp({ aiClient = createAIClient(), repository = null, materialSto
   app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' })); app.locals.principalResolver = principalResolver; app.use(cookieParser()); app.use('/api', auth.sessionMiddleware);
   app.use('/api', (req, res, next) => { if (!req.user && principalResolver) return next(); return auth.csrfMiddleware(req, res, next); });
   app.use('/api', auth.router);
-  app.use('/api/admin',createAdminRouter({service:createAdminManagementService({repositories:repoBundle,revokeSessions:id=>auth.sessions?.revokeUser(id)})}));
+  const adminService=createAdminManagementService({repositories:repoBundle,revokeSessions:id=>auth.sessions?.revokeUser(id)});
+  const courseManagement=createCourseManagementService({repositories:repoBundle,assertAdmin:adminService.assertAdmin});
+  app.use('/api/admin',createAdminRouter({service:adminService,courseService:courseManagement}));
+  app.use('/api',createTeacherTopicsRouter({service:courseManagement}));
   app.use('/api', createQuizRouter({ service: quizService }));
   app.use('/api', createTeacherResultRouter({ service: teacherResultService }));
   app.locals.repository = materialRepository; app.locals.repositories = repoBundle; app.locals.aiClient = aiClient;

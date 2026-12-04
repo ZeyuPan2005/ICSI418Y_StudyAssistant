@@ -22,7 +22,7 @@ async function seedRepositories(repositories, data = seedData()) {
     await repositories.createUser(user);
   }
   for (const course of data.courses) if (!(await repositories.findCourseAnyState(course.id))) await repositories.createCourse(course);
-  for (const membership of data.memberships) if (!(await repositories.findCourseMembershipAnyState(membership.userId, membership.courseId))) await repositories.createMembership(membership);
+  for (const membership of data.memberships) { const existing=await repositories.findCourseMembershipAnyState(membership.userId,membership.courseId); if(existing){if(existing.id!==membership.id)throw new Error('Seed Membership pair conflicts with a different Membership ID.');continue;} await repositories.createMembership(membership); }
   for (const topic of data.topics) {
     const existing=await repositories.listTopicsAnyState(topic.courseId); if(existing.some(t=>t.id===topic.id||t.topicId===topic.topicId))continue;
     if(existing.some(t=>t.normalizedName===topic.normalizedName))throw new Error('Seed Topic name conflicts with a different Topic ID.');

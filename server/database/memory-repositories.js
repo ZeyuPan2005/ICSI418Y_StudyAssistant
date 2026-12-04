@@ -38,6 +38,16 @@ function createMemoryRepositories(seed = {}) {
     async listTopicsAnyState(courseId) { return [...topics.values()].filter(x => x.courseId === courseId).sort((a,b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
     async listTopics(courseId) { return [...topics.values()].filter(x => x.courseId === courseId && x.state === 'active').sort((a, b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
     async createTopic(x) { const value = { ...x, id: x.id || x.topicId }; if (topics.has(value.id) || [...topics.values()].some(t => t.courseId === value.courseId && t.normalizedName === value.normalizedName)) duplicate(); topics.set(value.id, value); return value; },
+    async findTopicAnyState(courseId,id) { const t=topics.get(id); return t?.courseId===courseId?t:null; },
+    async listTopicsForManagement(query) { return memoryPage(topics.values(),query,['name','normalizedName']); },
+    async updateTopicForManagement(courseId,id,expected,fields) {
+      const topic=topics.get(id);if(!topic||topic.courseId!==courseId||topic.state!==expected.state||topic.normalizedName!==expected.normalizedName)return null;
+      if(fields.normalizedName!==undefined && [...topics.values()].some(t=>t.id!==id&&t.courseId===courseId&&t.normalizedName===fields.normalizedName))duplicate();
+      Object.assign(topic,Object.fromEntries(Object.entries(fields).filter(([k])=>['name','normalizedName','state'].includes(k))));return {...topic};
+    },
+    async listMembershipsForManagement(query) { return memoryPage(memberships.values(),query); },
+    async getUsersForManagement(ids) { return ids.map(id=>users.get(id)).filter(Boolean); },
+    async updateMembershipForManagement(courseId,userId,expectedState,state) { const m=memberships.get(`${userId}:${courseId}`);if(!m||m.state!==expectedState)return null;m.state=state;return {...m}; },
     async createMaterialAndFileReference(x) { materials.set(x.id, { ...x }); return materials.get(x.id); },
     async getMaterial(id) { return materials.get(id) || null; },
     async listMaterials(courseId) { return [...materials.values()].filter(x => x.courseId === courseId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); },
