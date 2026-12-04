@@ -1,5 +1,7 @@
 # Shared HTTP API agreement — current selected stories
 
+> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](../m5/FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+
 **Two separate HTTP boundaries:** This file documents **React → Express** only. Express calls a **private Python AI HTTP service** using the [internal wire protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md); Python is not a browser API. All Python outputs return to Express for validation and persistence.
 
 **Status (2026-12-01):** mixed **implemented/proposed/deferred** interface inventory, not a fully team-approved contract. Backend A/B/C, repositories and React real-mode API calls are present on `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`. **Scope:** US-01/02/03/05/06. Compare the endpoint inventory below with actual `server/` routers before integration. This page does not automatically override historical [AD-03](../design/API_CONTRACT.md). See the [alignment audit](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md) and [current architecture](../CURRENT_ARCHITECTURE.md).

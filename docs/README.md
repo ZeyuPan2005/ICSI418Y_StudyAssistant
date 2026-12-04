@@ -2,16 +2,14 @@
 
 This is the **single entry point** for team onboarding. Read the **current architecture and known-issues register**, then the **shared handoff** and **your role folder**. Full design documents are preserved under `design/` for targeted consultation, not mandatory end-to-end reading.
 
-**Current baseline:** `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`. The React Demo/Real client, Express backend, private Python FastAPI service and MongoDB/memory repositories are implemented. All five selected stories must still meet their original acceptance criteria before claiming **5/7 (71.4%)**. US-04/07 remain original MVP stories, not deleted from MVP.
-
-**As-built architecture:** **React → Express → private Python AI service (HTTP) → Express validation/persistence → React**. Python handles conversion and AI candidates; Express is the only browser-facing API and the only application service writing Atlas. Historical predefined-bank design documents remain unchanged. Proposed wire details and operational settings still need team sign-off where marked.
+**Current baseline:** `a160a71` on `development/m5`. Start with [final acceptance evidence](m5/FINAL_ACCEPTANCE_EVIDENCE.md), [seven-story acceptance matrix](requirements/ACCEPTANCE_MATRIX.md), and [current architecture](CURRENT_ARCHITECTURE.md). Three independent React apps share Express and private FastAPI; the legacy Demo is separate. Historical M4 role guides and AD proposals remain reference material, not final implementation authority.
 
 **Current views:** [Current architecture](CURRENT_ARCHITECTURE.md) · [Known issues](KNOWN_ISSUES.md) · [Startup instructions](../README.md#run-the-local-services)
 
 ## Everyone reads first
 
 1. [Team assignments and module/route ownership](team/TEAM_ASSIGNMENTS.md).
-2. [Acceptance matrix for selected stories](requirements/ACCEPTANCE_MATRIX.md).
+2. [Acceptance matrix for all seven original stories](requirements/ACCEPTANCE_MATRIX.md).
 3. [Shared public HTTP contract (React ↔ Express)](contracts/HTTP_API.md): common headers/JSON/errors, plus your endpoints.
 4. [Architecture decisions](team/DECISIONS.md): what is selected vs proposed.
 5. [Backend coordination overview](backend/README.md), at least the service-boundary diagram and ownership table. Backend A/B/C and Database additionally read the [private Python wire protocol](backend/ai/PYTHON_HTTP_PROTOCOL.md); Frontend does **not** call Python.

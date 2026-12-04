@@ -1,32 +1,29 @@
-# Known issues and follow-up register
+# Known issues and follow-up — M5 candidate
 
-This register separates observed limitations from unverified acceptance. Statuses describe the current repository baseline `a229d3f`; they do not approve proposed architecture changes.
+Baseline `a160a71`; earlier KI IDs preserved for tracking. Evidence and manual confirmations are distinguished in [final acceptance evidence](m5/FINAL_ACCEPTANCE_EVIDENCE.md).
 
-| ID | Status | Evidence / impact | Priority | Proposed next step |
-| --- | --- | --- | --- | --- |
-| KI-01 | Open | No Administrator role or administration UI exists. Course, Topic and membership provisioning is trusted development data. | Medium | Obtain team approval for the proposed Administrator scope before designing routes or persistence changes. |
-| KI-02 | Open | Development seed currently provides predefined Courses and Topics; the Atlas smoke dataset reported only one active Topic (`Introduction`). | Medium | Add approved fictional Topics through provisioning; do not let clients create authoritative Topics. |
-| KI-03 | Open | No dynamic AI Topic identification/association workflow is implemented. Manual Topic selection and server validation are implemented. | Medium | Decide whether AI Topic suggestions are required and define review/ownership rules. |
-| KI-04 | Historical divergence | M3 Question Bank and retake assumptions differ from the current material-grounded AI path and one-Attempt-per-Quiz model. | Medium | Preserve M3 as history; record any accepted retake or generation changes in the decision register. |
-| KI-05 | Open | US-04 Follow-up Practice is not complete in Real Mode. | High | Implement and verify a separate targeted Quiz/Attempt/Result only after the selected M4 baseline is accepted. |
-| KI-06 | Open | US-07 Teacher Result Review is not complete in Real Mode. | High | Define authorized submitted-only review DTOs and verify course/student isolation. |
-| KI-07 | Open | Earlier live generation showed a tendency toward answer option A and some questions were too abstract. | Medium | Evaluate provider prompts, source grounding and question quality with a recorded sample. |
-| KI-08 | Blocked | The December 1, 2026 MP3 test reached the Python Audio Processor, but the configured provider returned HTTP 503: `No available channel for model whisper-1`. Audio concept extraction and audio Quiz generation were not reached. | High | Obtain an approved audio-capable provider or evaluate local Whisper; neither option is approved or implemented. |
-| KI-09 | Partially evidenced | A Windows smoke observation reported connected Atlas health and persisted records, but independent restart recovery for all entities and file references is not fully documented. | High | Repeat a controlled nonproduction restart/reconnect test and capture exact SHA, database and artifacts. |
-| KI-10 | Unverified | Deadline persistence and alert recovery after Atlas restart have not been separately demonstrated. | High | Verify Teacher write, Student read, day 0/+7/+8 behavior and edit/delete recovery after restart. |
-| KI-11 | Open | Original NFR-01 through NFR-06 lack complete timing, usability, keyboard and network-interruption evidence. | High | Run the original M2 evidence protocol; do not substitute unit-test counts. |
-| KI-12 | Open | Local session storage is process memory; restarting Express invalidates sessions. Protected file storage is local to the server host. | Medium | Choose a deployment session store and file backup/recovery policy before shared deployment. |
-| KI-13 | Open | Upload-operation lookup and ambiguous-response recovery remain deferred; conversion processing is synchronous. | Medium | Freeze operation-id and retry/reconciliation behavior, then add recovery tests. |
-| KI-14 | Open | Optional AI explanations are not a complete public Result-feedback workflow and must never alter score or answers. | Low | Choose a separate versioned feedback record and expose it only after approval. |
-| KI-15 | Informational | Earlier Codex runs encountered DNS and filesystem permission failures. They are environment observations, not confirmed application defects. | Low | Reproduce only when needed in an authorized environment and record the exact command/error. |
-| KI-16 | Investigation pending | Three Express tests failed in an earlier local run; the latest reported baseline run passed 16/16, so the original root cause is unknown. | Medium | Reproduce in a clean, documented environment before attributing the failure to code. |
-| KI-17 | Verification pending | The MP3 failure may not be sufficiently visible in the frontend processing-error state. | Medium | Verify the Real Mode error path in the browser and improve feedback only after confirming the UI behavior. |
-| KI-18 | Open | AutoNote contains FFmpeg/video-to-audio and local Whisper code, but it has not been migrated into the current application. MP4 support is only a proposed enhancement. | Low | Preserve AutoNote as historical material; approve any migration or MP4 scope before implementation. |
+| ID | Current status | Evidence / remaining limitation |
+| --- | --- | --- |
+| KI-01 | Implemented | Admin account/course/topic/membership management; reported live acceptance, not part of original MVP count |
+| KI-02 | Addressed | Admin/assigned Teacher Topic provisioning; development seed remains fictional |
+| KI-03 | Deferred | Manual Topic selection; automatic AI Topic identification not delivered |
+| KI-04 | Historical divergence | M3 bank/retake replaced by material-grounded private snapshots, one attempt, separate practice |
+| KI-05 | Implemented | US-04 targeted practice, original result retained; automated and reported live evidence |
+| KI-06 | Implemented | US-07 submitted-only Teacher review and course guards; automated and reported live evidence |
+| KI-07 | Open quality limitation | Option-position variation M5-075 deferred; no statistical answer distribution or question quality evaluation |
+| KI-08 | Local path addressed | Earlier remote whisper-1 503; local GPU path reported successful; remote audio API not reverified |
+| KI-09 | Manual pass with limits | Application restart and persisted data/files reported; Atlas server restart, backup recovery and independent integrity inventory not tested |
+| KI-10 | Partial | Deadline lifecycle reported working; original deadline deletion in acceptance means surviving deadline restart not separately demonstrated |
+| KI-11 | Verification pending | NFR-01/02/03/04 Unverified; NFR-05/06 reported PASS; see final evidence |
+| KI-12 | Open operational limit | In-memory sessions and local protected file storage; restart login expected; durable root and backup needed for deployment |
+| KI-13 | Deferred | Upload-operation lookup/ambiguous upload response recovery; conversion still synchronous with bounded worker and retry |
+| KI-14 | Deferred | Separate optional AI result-explanation workflow not added; deterministic grading remains authoritative |
+| KI-15 | Tool environment | Codex local Git permission failure; local Anaconda runner succeeded |
+| KI-16 | Regression cleared | Earlier failures not reproduced in final 145-test run; original cause unknown |
+| KI-17 | Addressed | Failed state and Retry conversion shown after live 401; successful retry reported |
+| KI-18 | Implemented in part | Local Whisper + FFmpeg, MP4 audio-only; legacy AutoNote not runtime; visual analysis not implemented |
+| M5-UI-001 | Addressed | Four-digit academic year validation wording, test PASS |
+| M5-UI-002 | Addressed | Searchable membership selector, explicit accessible label; integrated browser regression PASS |
+| M5-ENV-001 | Addressed in local setup | Matching internal key, preflight and timeout order; final startup reported working. Keep actual `.env` out of Git. |
 
-## Acceptance interpretation
-
-The selected delivery target remains US-01, US-02, US-03, US-05 and US-06. All seven original MVP stories remain in scope; US-04 and US-07 are not stretch stories. Code presence, mocked tests, Demo regression or one live smoke path do not by themselves mark a story Complete. See [ACCEPTANCE_MATRIX.md](requirements/ACCEPTANCE_MATRIX.md) for the evidence required per story.
-
-## Proposed administration scope
-
-Administrator functionality is a proposed extension: create/edit/archive Courses, manage Topics, assign/revoke CourseMemberships and perform limited account management with server-enforced authorization. It is not implemented, not part of the original MVP denominator and must not be counted toward completion until the team approves it.
+Remaining report gates: team contribution confirmation and final demo/release. Supplemental MVP checks and keyboard/network checks reported passing; remaining NFR limitations explicitly recorded. Review actual criteria in [acceptance matrix](requirements/ACCEPTANCE_MATRIX.md). The code-freeze candidate is not a production security audit. Historical credential rotation must be confirmed by owners.

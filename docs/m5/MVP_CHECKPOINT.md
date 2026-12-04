@@ -1,5 +1,7 @@
 # Original MVP checkpoint — M5-021
 
+> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+
 Status: candidate; final real-mode regression and tag approval pending. Evidence recorded from the team member's reported local execution on December 3, 2026. Last previously verified implementation commit: `8462811` on `development/m5`. The candidate includes M5-020 conversion feedback; record its actual commit and test outcomes after local verification. Do not interpret this document as a final submission report.
 
 ## Original story evidence matrix

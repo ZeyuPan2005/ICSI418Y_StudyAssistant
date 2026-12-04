@@ -1,5 +1,7 @@
 # Backend ↔ Persistence contract
 
+> M5 final candidate update (2026-12-04): this document preserves its earlier checkpoint/plan. See [final evidence and current status](../m5/FINAL_ACCEPTANCE_EVIDENCE.md) and [current architecture](../CURRENT_ARCHITECTURE.md). Earlier proposed/deferred labels may have been superseded by implemented M5 features; original requirement IDs are unchanged.
+
 **Python isolation:** The independent Python service never connects to Atlas. Express receives model results over private HTTP and calls approved repositories to store converted content, Quiz snapshots and optional ResultFeedback. [Internal protocol](../backend/ai/PYTHON_HTTP_PROTOCOL.md).
 
 **Status (2026-12-01):** MongoDB and memory repository implementations exist on `main` at `a229d3fc72391a798c84c60b190a84f3f0aea093`. A live Windows smoke observation reported connected `study_assistant_dev` and persisted records, but the full persistence contract is **not formally frozen or completely Atlas-verified**. The signatures below remain a mix of historical proposals and as-built methods; see [full AD-02](../design/DATA_MODEL.md), [current architecture](../CURRENT_ARCHITECTURE.md) and [M4 alignment review](../reviews/M4_IMPLEMENTATION_ALIGNMENT_2026-11-30.md).

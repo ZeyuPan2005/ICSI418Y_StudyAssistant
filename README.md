@@ -1,13 +1,13 @@
 # Study Assistant
 
-ICSI 418Y Software Engineering team project. Study Assistant supports lecture materials, study quizzes, feedback, upcoming deadlines, and future targeted practice and teacher review.
+ICSI 418Y Software Engineering team project. Study Assistant supports lecture materials, study quizzes, feedback, upcoming deadlines, targeted practice, and teacher review.
 
 ## Project status — Milestone 5 candidate
 
 - Three independent React applications (Student, Teacher, Admin) share one Express API and a private FastAPI AI service. The legacy Demo remains separate.
 - Core workflows: course and account management, material upload/conversion/retry, structured notes and transcripts, regular quizzes, targeted practice, teacher result review and deadlines.
 - PDF/PPTX extraction and MP3/WAV/MP4 audio processing are supported. MP4 visual content is not analyzed. Local Whisper can provide timestamps; a text-only API provider cannot.
-- At checkpoint `38058cb`, local logs report 139 automated tests, 13 browser scenarios (8 Demo, 5 real HTTP with simulated AI), and four builds passed. The developer reported successful live workflows including all five formats and service restart; detailed live evidence and six NFR measurements still need final review. This is not a claim that all original acceptance criteria or NFRs are verified.
+- At checkpoint `a160a71`, local logs report 145 automated tests, 13 browser scenarios (8 Demo, 5 real HTTP with simulated AI), and four builds passed. The developer reported successful live workflows including all five formats and service restart; the final [acceptance evidence](docs/m5/FINAL_ACCEPTANCE_EVIDENCE.md) distinguishes manual observations from automated results and lists remaining NFR and acceptance checks. This is not a claim that all original acceptance criteria or NFRs are verified.
 - Historical AD-01–04 and earlier milestone reports remain historical references. See [M5 implementation documents](docs/m5/) and [media integration](docs/m5/MEDIA_CONVERSION_INTEGRATION.md) for current design; earlier role guides may describe older checkpoints.
 
 ## Repository layout
@@ -67,7 +67,7 @@ scripts\start-local.bat --check-only
 scripts\start-local.bat
 ```
 
-The launcher checks configuration, dependencies and ports, passes one matching internal key to both processes, then opens separate service consoles. It does not install dependencies, bootstrap Admin, migrate files, or clear databases. An explicitly inherited key takes precedence over both files; otherwise mismatched file keys stop startup. Inherited environment variables take precedence over file values. Startup reachability does not prove API authentication, provider availability or database durability. Stop each console with Ctrl+C. If startup fails, inspect and stop remaining consoles before retrying.
+The launcher checks configuration, dependencies and ports, passes one matching internal key to both processes, then opens separate service consoles. It does not install dependencies, bootstrap Admin, migrate files, or clear databases. For this verified configuration, set `AI_CONVERSION_TIMEOUT_SECONDS=180` in root `.env` and `AI_INTERNAL_TIMEOUT_MS=190000`, `MATERIAL_PROCESSING_LEASE_MS=210000` in `server/.env` (or set all three in the launch terminal). Python budget is seconds, Express and lease are milliseconds; lease must exceed Express timeout by at least 10000 ms. An explicitly inherited key takes precedence over both files; otherwise mismatched file keys stop startup. Inherited environment variables take precedence over file values. Startup reachability does not prove API authentication, provider availability or database durability. Stop each console with Ctrl+C. If startup fails, inspect and stop remaining consoles before retrying.
 
 | Application | URL |
 | --- | --- |
@@ -77,7 +77,7 @@ The launcher checks configuration, dependencies and ports, passes one matching i
 | Express | http://127.0.0.1:9000 |
 | Private AI | http://127.0.0.1:8001 |
 
-Manual startup remains supported: from root run `python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001`; from `server/` run `node server.js`; from `client/` run `npm run dev:student`, `npm run dev:teacher`, and `npm run dev:admin` in separate terminals. Configure identical `AI_INTERNAL_SERVICE_KEY` values before starting. The legacy Demo runs separately with `npm run dev:demo` (5176); it does not use real AI or Atlas.
+Manual startup remains supported: from root run `python -m uvicorn ai.main:app --host 127.0.0.1 --port 8001`; from `server/` run `node server.js`; from `client/` run `npm run dev:student`, `npm run dev:teacher`, and `npm run dev:admin` in separate terminals. Configure identical `AI_INTERNAL_SERVICE_KEY` values before starting. For fictional development seed sign-in, use `student@example.test` / `student-pass` and `teacher@example.test` / `teacher-pass` only in the isolated seeded database. Admin requires explicit bootstrap and a locally chosen password (minimum 12 characters); see server README. Assign additional test accounts through Admin before learning workflows. The legacy Demo runs separately with `npm run dev:demo` (5176); it does not use real AI or Atlas.
 
 ### Regression tests
 
