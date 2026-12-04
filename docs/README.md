@@ -1,6 +1,6 @@
 # Documentation hub — Study Assistant
 
-Published M5 version: `v1.0.0-m5` (`dd1c3c8`). Functional regression baseline: `a160a71`. Later documentation-only cleanup does not change that functional baseline.
+Published M5 version: `v1.0.0-m5` (`dd1c3c8`). Functional regression baseline: `a160a71`. Stable pre-redesign tag: `v1.0.1-m5` (`7e3e9d2`). Current application candidate: `4b1df5a`, including frontend redesign. Main may contain later documentation-only updates; team acceptance remains pending.
 
 ## Deployment and team verification
 

@@ -1,6 +1,6 @@
 # Study Assistant — Deployment and Operations Guide
 
-ICSI 418Y · Team 01 | Reference version: `v1.0.1-m5` (`7e3e9d2`); functional regression baseline: `a160a71`. This guide describes local course-project deployment, not a production hosting procedure. Windows CUDA was exercised by the developer; macOS instructions are a proposed reproducible path awaiting teammate verification. No credentials are included.
+ICSI 418Y · Team 01 | Team acceptance application commit: `4b1df5ad54460b7e04d23c4bdf9ac65b1c8a5f46`; stable pre-redesign fallback: `v1.0.1-m5` (`7e3e9d2`); functional regression baseline: `a160a71`. This guide describes local course-project deployment, not a production hosting procedure. Windows CUDA was exercised by the developer; macOS instructions are a proposed reproducible path awaiting teammate verification. No credentials are included.
 
 ## 1. Choose a deployment profile
 
@@ -20,11 +20,11 @@ Clone the authorized course repository and pin the review version. If the reposi
 ```sh
 git clone https://github.com/ZeyuPan2005/ICSI418Y_StudyAssistant.git
 cd ICSI418Y_StudyAssistant
-git checkout --detach v1.0.1-m5
+git checkout --detach 4b1df5ad54460b7e04d23c4bdf9ac65b1c8a5f46
 git rev-parse --short HEAD
 ```
 
-Expected baseline: `7e3e9d2`. Use the eventual final submission tag after UI optimization and team acceptance. For development, create a separate branch rather than editing the detached tag.
+Expected application baseline: `4b1df5a`. The updated guide is on main after that application commit; keep this guide available while testing the pinned code. Alternatively test current main after confirming only documentation differs, and record its exact SHA. Use the eventual final submission tag after team acceptance. For fixes, create a separate branch rather than editing the detached commit.
 
 Install Git, a compatible Node.js version (22.12+; project tested on 24.15.0), npm, and native-architecture Conda with Python 3.11. On Windows use Anaconda Prompt; on macOS use Terminal (zsh or bash). Check `node --version`, `npm --version`, `conda --version`, `git --version`. On macOS run `uname -m` and `sw_vers`: arm64 normally indicates Apple Silicon; x86_64 may be Intel or Rosetta. Prefer native architecture. Install the platform-specific Conda distribution from its official provider. If `conda activate` is unavailable in a new shell, initialize the relevant shell using the Conda installer guidance and reopen Terminal.
 

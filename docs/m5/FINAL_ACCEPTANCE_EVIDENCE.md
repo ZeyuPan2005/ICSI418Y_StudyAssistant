@@ -19,6 +19,20 @@ Baseline `a160a717119129d0e9396b7ed897c502c7b1305f`; snapshot ZIP comment checke
 
 Warnings in E1: fitz deprecation, React Router ignored use-client directive, asyncio diagnostic and intentional conversion-error test. No failures in final regression. Preserve logs locally; include redacted excerpts only if needed. No new paid provider, Atlas mutation or regression execution was performed for this documentation review.
 
+## Frontend redesign evidence — separate from E1–E9
+
+Current application candidate: `4b1df5ad54460b7e04d23c4bdf9ac65b1c8a5f46` (merged into main on December 4, 2026). Stable pre-redesign reference: `v1.0.1-m5` (`7e3e9d2`). The redesign changes presentation and browser tests, not backend or Python runtime code.
+
+| Evidence | Observed result | Boundary |
+| --- | --- | --- |
+| F1: FE-01 local output (`ad9ba4c` foundation) | 49/49 frontend tests (46 existing + 3 theme), four builds passed; five services reachable | Reachability only; not live workflow acceptance |
+| F2: pre-polish redesign local output | 49/49 frontend tests, four builds; 9 Demo and 6 real-HTTP simulated-AI browser PASS records | Earlier uncommitted candidate, not final merged SHA |
+| F3: final polish local output | 9 Demo PASS records; independent-app run passed session and theme/mobile checks, then stopped at Admin Role filter locator timeout | Full post-fix suite log not supplied; no final 16/16 claim |
+| F4: polished screenshots | 13 Demo and 8 independent-app screenshots reviewed; sidebar name layout improved, empty state, Teacher shortcuts, Admin filters and result layout visible | Fixture AI notes/transcript, not live model output; screenshots alone do not verify interactions or all screen sizes |
+| F5: Git delivery | `4b1df5a` fast-forwarded to main and pushed; original release tags retained and Tashi original topic-picker commit archived | Team acceptance candidate, not final course submission |
+
+The developer was given a targeted accessible-label fix for the Admin selector; confirm source and full suite results during final regression. Run all frontend, backend and Python tests on the exact candidate, four builds and both browser suites; record the results rather than adding counts across versions. Recheck live AI, Atlas persistence, keyboard/reconnect and macOS deployment using the [team checklist](../TEAM_DEPLOYMENT_CHECKLIST.md). Original MVP and NFR statuses below describe earlier evidence and must not be presented as fresh candidate certification.
+
 ## Critical use cases (M2 section 3)
 
 | UC / related US | Action/input | Expected | Observed / evidence | Status |
@@ -65,7 +79,9 @@ M5-077: application process restart passed by operator confirmation (E5); databa
 - [ ] Team confirms scope and each member writes own account of actual contributions (joint 25%, five individual 15% each).
 - [ ] Record approximately 10-minute narrated demo around UC-01–05 plus US-07; IDs, observable actions/results, at least one failure, each member introduces self and demonstrates own contribution. Show incomplete workflow stop if any.
 - [ ] Review final design changes since M3, include architecture/ER changes and actual screenshots of changed UI; reference unchanged artifacts.
-- [x] Published `main` and tag `v1.0.0-m5` at `dd1c3c8` (operator Git output).
+- [x] Published `main` and tag `v1.0.0-m5` at `dd1c3c8` (operator Git output); `v1.0.1-m5` preserves the pre-redesign stable release.
+- [x] Merged and pushed UI application candidate `4b1df5a` to main.
+- [ ] Complete and record final candidate regression, team deployment and actual live re-acceptance; publish final submission tag only after review.
 - [ ] Verify instructor and TA can open the submission link and record exact demo SHA/tag in report.
 - [ ] One member uploads `Team01- Final Report.pdf` and `Team01- Final Demo` to Brightspace. Due Dec 7, 2026; grace through Dec 10, 11:59 pm.
 

@@ -1,6 +1,6 @@
-# M5 — Independent frontend entry points (candidate)
+# M5 — Independent frontend entry points and redesigned workspaces
 
-The Student, Teacher and Admin applications have separate Vite roots and output folders, fixed role-bound API clients and independent browser origins. Existing course components and services remain in `client/src`; physical npm workspace/package extraction and full route-table separation are deferred. The Admin shell does not require a course. Legacy Real mode remains available for migration until live parity is confirmed. Demo is explicitly selected by `--mode demo` and retains its existing fixture tests. No new dependency installation is required.
+The Student, Teacher and Admin applications have separate Vite roots and output folders, fixed role-bound API clients and independent browser origins. Existing course components and services remain in `client/src`; physical npm workspace/package extraction and full route-table separation are deferred. The Admin shell does not require a course. Legacy Real mode is retained for compatibility; the three dedicated applications are the recommended real-mode entry points. Demo is explicitly selected by `--mode demo` and retains its existing fixture tests. No new dependency installation is required.
 
 Run from `client` in separate terminals, with the backend at port 9000 and Python at 8001:
 
@@ -15,4 +15,6 @@ Build with `npm run build:student`, `build:teacher`, `build:admin`, `build:demo`
 
 Admin provisioning is a separate explicitly authorized backend operation; see server README. The browser test creates only fictional accounts in an isolated in-memory repository and uses the three development ports, which must be free. Run `npm run test:apps` after building all three applications. Existing Demo browser test requires `build:demo` first. Do not run the real AI provider during these tests.
 
-The first implementation reuses the existing course route shapes and Teacher results dashboard query route. Topic and Membership management use paginated lists, explicit lifecycle actions, and server validation. Membership creation accepts the user ID displayed on the Users page. Full usability review, real Atlas provisioning and live end-to-end parity remain pending; do not treat successful builds or memory-browser tests as production acceptance.
+The dedicated apps reuse the existing course routes and Teacher results dashboard query route. Topic and Membership management use paginated lists, explicit lifecycle actions and server validation. Membership assignment uses the searchable active-user selector (Student/Teacher role and name/email), rather than requiring manual entry of an internal ID; restoration remains separate.
+
+Application candidate `4b1df5a` adds shared role shells, Light/Dark/System appearance, Student materials/quiz/result improvements, Teacher shortcuts, and an Admin list-first interface with current-page filtering. The original functional baseline has developer-reported Atlas/live acceptance; a fresh candidate run, macOS deployment and team usability review remain pending. See [frontend README](../../client/README.md), [deployment](../DEPLOYMENT.md) and [evidence](FINAL_ACCEPTANCE_EVIDENCE.md). Successful builds and memory-browser checks do not establish production acceptance.

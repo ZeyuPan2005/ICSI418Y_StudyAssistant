@@ -6,10 +6,11 @@ Study Assistant helps students turn lecture materials into notes, quizzes and ta
 
 **Deployment:** [Windows and macOS setup guide](docs/DEPLOYMENT.md) · [Team deployment verification checklist](docs/TEAM_DEPLOYMENT_CHECKLIST.md). Windows has developer-reported live evidence; macOS remains unverified until team acceptance.
 
-## Final project version
+## Current team acceptance candidate
 
+- Current application candidate: [`4b1df5a`](https://github.com/ZeyuPan2005/ICSI418Y_StudyAssistant/commit/4b1df5ad54460b7e04d23c4bdf9ac65b1c8a5f46) (December 4, 2026). The latest main includes the redesigned UI and subsequent documentation updates. Use the [deployment guide](docs/DEPLOYMENT.md) to test this exact application commit; final team acceptance and submission tag are pending.
 - Published functional release: [`v1.0.0-m5`](https://github.com/ZeyuPan2005/ICSI418Y_StudyAssistant/tree/v1.0.0-m5), commit `dd1c3c8` (December 4, 2026).
-- Functional regression baseline: `a160a71`; documentation-only changes through `v1.0.1-m5` (`7e3e9d2`) and this deployment guide do not change application code.
+- Functional regression baseline: `a160a71`; documentation-only changes through `v1.0.1-m5` (`7e3e9d2`) and the initial deployment guide (`d8b3489`) did not change application code. The subsequent frontend redesign changes the presentation layer; its verification is tracked separately.
 - Original MVP: **7/7 user stories (100%), 21/21 acceptance criteria**, supported by automated evidence and developer-reported live checks. All five critical use cases have passing evidence. This is not independent certification.
 - NFRs: 2 reported passes, 4 Unverified (including partially verified security). See [final evidence](docs/m5/FINAL_ACCEPTANCE_EVIDENCE.md).
 
@@ -22,6 +23,10 @@ Study Assistant helps students turn lecture materials into notes, quizzes and ta
 | Admin | Create/manage Student and Teacher accounts, courses, topics and memberships; archive/restore or revoke/restore where supported |
 
 PDF and PPTX use document extraction. MP3, WAV and MP4 use audio decoding and transcription; MP4 visual content is not analyzed. Local Whisper can provide timestamps; the remote text-only transcription path does not. Text generation uses a configured remote LLM. Admin, MP4 and local transcription are extensions, not additional original MVP stories.
+
+### Redesigned workspaces
+
+The three role-specific applications share a visual system with Light, Dark and System appearance modes (stored separately by browser origin). Student has an improved materials and learning workspace, quiz question navigation and progress, and result/targeted-practice feedback. Teacher has course-management shortcuts and submitted-result review. Admin has a list-first user view, on-demand creation form, and name/email and role filters limited to the currently loaded page. Responsive layouts, visible keyboard focus and failure feedback are retained; full device and accessibility certification is not claimed.
 
 ## System architecture
 
@@ -98,6 +103,8 @@ Run from root `python -m unittest ai.test_model_configuration ai.test_practice_g
 ## Testing and verification
 
 At `a160a71`, the Windows regression recorded 71 backend, 46 frontend and 28 Python tests (145 total), 8 Demo and 5 real-HTTP simulated-AI browser scenarios, and four successful builds. Developer-reported live checks cover all five file formats, learning workflows, role management and application restart. Automated tests do not establish live model quality, full security, or performance compliance.
+
+The redesign candidate has additional Windows frontend evidence: 49/49 unit tests, four builds and 9 Demo + 6 real-HTTP simulated-AI browser checks passed before final polish. After polish, the 9 Demo checks passed; an Admin role-filter locator timed out in the independent-app suite. The proposed accessible-label correction and later fixture screenshots are not a substitute for a complete post-fix log. Visual review covered 21 screenshots of the polished UI. Full regression on `4b1df5a`, real AI/Atlas re-acceptance and macOS/team verification remain pending in the evidence register. Do not combine earlier counts as a new certified total.
 
 - [MVP acceptance matrix](docs/requirements/ACCEPTANCE_MATRIX.md)
 - [Final acceptance evidence](docs/m5/FINAL_ACCEPTANCE_EVIDENCE.md)
