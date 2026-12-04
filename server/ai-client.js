@@ -36,6 +36,13 @@ function createAIClient({ baseUrl = process.env.AI_INTERNAL_BASE_URL || 'http://
       return request('/internal/v1/convert', { method: 'POST', body: form, requestId });
     },
     generateQuiz: async ({ materialId, courseId, topicIds, content, requestId }) => request('/internal/v1/generate-quiz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ materialId, courseId, topicIds, questionCount: 10, content }), requestId }),
+    generatePracticeQuiz: async ({ materialId, courseId, topicIds, content, missedQuestions, excludedQuestions, requestId }) => {
+      // Explicit projection: never send principal, result identity, grades or answers.
+      const payload = { kind: 'practice', materialId, courseId, topicIds, questionCount: 10,
+        content: { language: content.language, plainText: content.plainText, sections: content.sections.map(({sectionId,title,text}) => ({sectionId,title,text})), warnings: content.warnings || [] },
+        missedQuestions: missedQuestions.map(({prompt,topicIds,sourceRefs}) => ({prompt,topicIds,sourceRefs:sourceRefs.map(({sectionId,quote}) => ({sectionId,quote}))})), excludedQuestions };
+      return request('/internal/v1/generate-quiz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), requestId });
+    },
     health: async ({ requestId } = {}) => request('/internal/health', { method: 'GET', requestId }),
   };
 }
