@@ -3,9 +3,9 @@ import { createDemo, storageKey } from '../services/demo.js'
 import { createRealService } from '../services/real.js'
 
 const Context = createContext(null)
-export function DemoProvider({ children }) {
-  const mode = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'demo'
-  const service = useMemo(() => mode === 'real' ? createRealService() : createDemo(window.localStorage), [mode])
+export function DemoProvider({ children, providedService }) {
+  const mode = import.meta.env.MODE !== 'demo' && import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'demo'
+  const service = useMemo(() => providedService || (mode === 'real' ? createRealService() : createDemo(window.localStorage)), [mode, providedService])
   const version = useSyncExternalStore(service.subscribe, service.revision)
   const { course } = service.session()
   useEffect(() => { if (service.mode === 'real') service.bootstrap().catch(() => {}) }, [service])

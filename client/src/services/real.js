@@ -97,6 +97,7 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     session() { return { actor: actor(), course: state.course, courses: state.courses } },
     get loading() { return state.loading }, get error() { return state.error },
     async login(email, password) { await authTransition(async epoch => { await checked(epoch, () => api.login(email, password)); await restore(epoch); if (!state.user) throw new ApiError('Unable to restore the authenticated session.', { status: 401 }) }) },
+    async register(displayName, email, password) { if (authBusy || state.user) throw Error('Sign out before registering.'); return api.register(displayName, email, password) },
     async logout() { await authTransition(async epoch => { await checked(epoch, () => api.logout()) }) },
     async selectCourse(courseId) { service.access(courseId); const epoch = identityEpoch; state.course = courseId; notify(); await loadCourse(courseId, epoch); assertIdentity(epoch) },
     switchRole() { throw Error('Role switching is available only in Demo mode.') }, reset() { throw Error('Reset is available only in Demo mode.') },

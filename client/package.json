@@ -5,6 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:demo": "vite --port 5176 --strictPort --mode demo",
+    "dev:student": "vite --config apps/student/vite.config.js",
+    "build:student": "vite build --config apps/student/vite.config.js",
+    "dev:teacher": "vite --config apps/teacher/vite.config.js",
+    "build:teacher": "vite build --config apps/teacher/vite.config.js",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
