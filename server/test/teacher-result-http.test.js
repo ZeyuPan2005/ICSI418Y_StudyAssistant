@@ -32,11 +32,12 @@ async function fixture(t) {
   t.after(async () => { await new Promise((resolve,reject) => server.close(error => error ? reject(error) : resolve())); });
   const base = `http://127.0.0.1:${server.address().port}`;
   async function login(name, password = 'test-password') {
-    const csrf = await fetch(`${base}/api/auth/csrf`);
+    const context = name === 'admin' ? {'X-Study-App':'admin',Origin:'http://localhost:5175'} : {};
+    const csrf = await fetch(`${base}/api/auth/csrf`,{headers:context});
     const token = (await csrf.json()).data.csrfToken;
-    const response = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: csrf.headers.getSetCookie()[0].split(';')[0], 'X-CSRF-Token': token }, body: JSON.stringify({ email: `${name}@example.test`, password }) });
+    const response = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { ...context, 'Content-Type': 'application/json', Cookie: csrf.headers.getSetCookie()[0].split(';')[0], 'X-CSRF-Token': token }, body: JSON.stringify({ email: `${name}@example.test`, password }) });
     assert.equal(response.status,200);
-    return { Cookie: response.headers.getSetCookie()[0].split(';')[0], 'X-CSRF-Token': (await response.json()).data.csrfToken };
+    return { ...context, Cookie: response.headers.getSetCookie()[0].split(';')[0], 'X-CSRF-Token': (await response.json()).data.csrfToken };
   }
   async function get(path, headers = {}, status = 200) {
     const response = await fetch(base + path, { headers });
