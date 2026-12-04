@@ -9,17 +9,22 @@ function createMemoryRepositories(seed = {}) {
   const materials = new Map(); const converted = new Map(); const quizzes = new Map();
   const attempts = new Map(); const results = new Map(); const deadlines = new Map();
   const assigned = userId => [...memberships.values()].filter(x => x.userId === userId && x.state === 'active');
+  const duplicate = () => { throw Object.assign(new Error('Duplicate identity.'), { code: 11000 }); };
   return {
-    async findUserByEmail(email) { const normalized = String(email).trim().toLowerCase(); return [...users.values()].find(x => x.normalizedEmail === normalized && x.accountState !== 'disabled') || null; },
+    async findUserByEmailAnyState(email) { const normalized = String(email).trim().toLowerCase(); return [...users.values()].find(x => x.normalizedEmail === normalized) || null; },
+    async findUserByEmail(email) { const normalized = String(email).trim().toLowerCase(); return [...users.values()].find(x => x.normalizedEmail === normalized && x.accountState === 'active') || null; },
     async findUserById(id) { return users.get(id) || null; },
-    async createUser(x) { users.set(x.id, { ...x }); return users.get(x.id); },
-    async findAssignedCourses(userId) { return assigned(userId).map(x => courses.get(x.courseId)).filter(Boolean); },
-    async findCourseMembership(userId, courseId) { return memberships.get(`${userId}:${courseId}`) || null; },
-    async findCourse(id) { return courses.get(id) || null; },
-    async createCourse(x) { const value = { ...x, id: x.id || x.courseId }; courses.set(value.id, value); return value; },
-    async createMembership(x) { memberships.set(`${x.userId}:${x.courseId}`, { ...x }); return memberships.get(`${x.userId}:${x.courseId}`); },
+    async createUser(x) { if (users.has(x.id) || [...users.values()].some(u => u.normalizedEmail === x.normalizedEmail)) duplicate(); users.set(x.id, { ...x }); return users.get(x.id); },
+    async findAssignedCourses(userId) { return assigned(userId).map(x => courses.get(x.courseId)).filter(c => c?.state === 'active'); },
+    async findCourseMembershipAnyState(userId, courseId) { return memberships.get(`${userId}:${courseId}`) || null; },
+    async findCourseMembership(userId, courseId) { const m = memberships.get(`${userId}:${courseId}`); return m?.state === 'active' ? m : null; },
+    async findCourseAnyState(id) { return courses.get(id) || null; },
+    async findCourse(id) { const c = courses.get(id); return c?.state === 'active' ? c : null; },
+    async createCourse(x) { const value = { ...x, id: x.id || x.courseId }; if (courses.has(value.id) || [...courses.values()].some(c => ['code','academicYear','term','section'].every(k => c[k] === value[k]))) duplicate(); courses.set(value.id, value); return value; },
+    async createMembership(x) { if (memberships.has(`${x.userId}:${x.courseId}`)) duplicate(); memberships.set(`${x.userId}:${x.courseId}`, { ...x }); return memberships.get(`${x.userId}:${x.courseId}`); },
+    async listTopicsAnyState(courseId) { return [...topics.values()].filter(x => x.courseId === courseId).sort((a,b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
     async listTopics(courseId) { return [...topics.values()].filter(x => x.courseId === courseId && x.state === 'active').sort((a, b) => String(a.normalizedName || a.name).localeCompare(String(b.normalizedName || b.name))); },
-    async createTopic(x) { const value = { ...x, id: x.id || x.topicId }; topics.set(value.id, value); return value; },
+    async createTopic(x) { const value = { ...x, id: x.id || x.topicId }; if (topics.has(value.id) || [...topics.values()].some(t => t.courseId === value.courseId && t.normalizedName === value.normalizedName)) duplicate(); topics.set(value.id, value); return value; },
     async createMaterialAndFileReference(x) { materials.set(x.id, { ...x }); return materials.get(x.id); },
     async getMaterial(id) { return materials.get(id) || null; },
     async listMaterials(courseId) { return [...materials.values()].filter(x => x.courseId === courseId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); },

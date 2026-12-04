@@ -35,15 +35,19 @@ function createMongoRepositories(db) {
   const after = result => unwrap(result) || null;
   const c = name => db.collection(name);
   return {
-    async findUserByEmail(email) { return c('users').findOne({ normalizedEmail: email.trim().toLowerCase(), accountState: { $ne: 'disabled' } }); },
+    async findUserByEmailAnyState(email) { return c('users').findOne({ normalizedEmail: String(email).trim().toLowerCase() }); },
+    async findUserByEmail(email) { return c('users').findOne({ normalizedEmail: email.trim().toLowerCase(), accountState: 'active' }); },
     async findUserById(userId) { return c('users').findOne({ id: userId }); },
     async createUser(user) { await c('users').insertOne(user); return user; },
-    async findAssignedCourses(userId) { const memberships = await c('courseMemberships').find({ userId, state: 'active' }).toArray(); return c('courses').find({ id: { $in: memberships.map(x => x.courseId) }, state: { $ne: 'archived' } }).toArray(); },
+    async findAssignedCourses(userId) { const memberships = await c('courseMemberships').find({ userId, state: 'active' }).toArray(); return c('courses').find({ id: { $in: memberships.map(x => x.courseId) }, state: 'active' }).toArray(); },
+    async findCourseMembershipAnyState(userId, courseId) { return c('courseMemberships').findOne({ userId, courseId }); },
     async findCourseMembership(userId, courseId) { return c('courseMemberships').findOne({ userId, courseId, state: 'active' }); },
-    async findCourse(courseId) { return c('courses').findOne({ id: courseId, state: { $ne: 'archived' } }); },
+    async findCourseAnyState(courseId) { return c('courses').findOne({ id: courseId }); },
+    async findCourse(courseId) { return c('courses').findOne({ id: courseId, state: 'active' }); },
     async createCourse(course) { await c('courses').insertOne(course); return course; },
     async createMembership(membership) { await c('courseMemberships').insertOne(membership); return membership; },
     async createTopic(topic) { await c('topics').insertOne(topic); return topic; },
+    async listTopicsAnyState(courseId) { return c('topics').find({ courseId }).sort({ normalizedName: 1 }).toArray(); },
     async listTopics(courseId) { return c('topics').find({ courseId, state: 'active' }).sort({ normalizedName: 1 }).toArray(); },
     async createMaterialAndFileReference(material) { await c('lectureMaterials').insertOne(material); return material; },
     async getMaterial(materialId) { return c('lectureMaterials').findOne({ id: materialId }); },

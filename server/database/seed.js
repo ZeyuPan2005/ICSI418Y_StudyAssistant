@@ -16,10 +16,10 @@ function seedData({ studentPassword = 'student-pass', teacherPassword = 'teacher
 }
 
 async function seedRepositories(repositories, data = seedData()) {
-  for (const user of data.users) if (!(await repositories.findUserByEmail(user.normalizedEmail))) await repositories.createUser(user);
-  for (const course of data.courses) if (!(await repositories.findCourse(course.id))) await repositories.createCourse(course);
-  for (const membership of data.memberships) if (!(await repositories.findCourseMembership(membership.userId, membership.courseId))) await repositories.createMembership(membership);
-  for (const topic of data.topics) if (!(await repositories.listTopics(topic.courseId)).some(existing => existing.id === topic.id || existing.topicId === topic.topicId)) await repositories.createTopic(topic);
+  for (const user of data.users) if (!(await repositories.findUserByEmailAnyState(user.normalizedEmail))) await repositories.createUser(user);
+  for (const course of data.courses) if (!(await repositories.findCourseAnyState(course.id))) await repositories.createCourse(course);
+  for (const membership of data.memberships) if (!(await repositories.findCourseMembershipAnyState(membership.userId, membership.courseId))) await repositories.createMembership(membership);
+  for (const topic of data.topics) if (!(await repositories.listTopicsAnyState(topic.courseId)).some(existing => existing.id === topic.id || existing.topicId === topic.topicId || existing.normalizedName === topic.normalizedName)) await repositories.createTopic(topic);
   return data;
 }
 
