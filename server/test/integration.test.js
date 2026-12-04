@@ -5,7 +5,7 @@ const { createApp } = require('../server');
 const { once } = require('node:events');
 function response(status, body) { return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }); }
 test('AI client sends internal key and request id, then validates success envelope', async () => {
-  let seen; const client = createAIClient({ baseUrl: 'http://127.0.0.1:8001', sharedKey: 'secret', fetchImpl: async (_url, options) => { seen = options; return response(200, { data: { plainText: 'ok' }, requestId: 'stub-1' }); } });
+  let seen; const client = createAIClient({ baseUrl: 'http://127.0.0.1:8001', sharedKey: 'secret', fetchImpl: async (_url, options) => { seen = options; return response(200, { data: { materialId:'m1', plainText: 'ok' }, requestId: 'stub-1' }); } });
   const result = await client.convertMaterial({ bytes: Buffer.from('data'), filename: 'a.pdf', mimeType: 'application/pdf', materialId: 'm1' });
   assert.equal(result.data.plainText, 'ok'); assert.equal(seen.headers['X-Internal-Service-Key'], 'secret'); assert.ok(seen.headers['X-Request-Id']);
 });

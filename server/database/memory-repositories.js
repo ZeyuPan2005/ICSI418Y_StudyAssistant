@@ -1,3 +1,4 @@
+const { claimable, owns, contentFor } = require('../conversion-state');
 const crypto = require('node:crypto');
 const { listSubmittedResultsByCourse, comparePosition } = require('./submitted-results-query');
 const { memoryPage } = require('./management-query');
@@ -51,6 +52,9 @@ function createMemoryRepositories(seed = {}) {
     async createMaterialAndFileReference(x) { materials.set(x.id, { ...x }); return materials.get(x.id); },
     async getMaterial(id) { return materials.get(id) || null; },
     async listMaterials(courseId) { return [...materials.values()].filter(x => x.courseId === courseId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); },
+    async claimConversion(id, now, fields) { const m=materials.get(id); if(!claimable(m,now))return null; Object.assign(m,fields);return {...m}; },
+    async failConversion(id, token, now, code) { const m=materials.get(id);if(!owns(m,token,now))return null;Object.assign(m,{conversionStatus:'failed',conversionErrorCode:code});return {...m}; },
+    async publishConversion(id, token, now, value) { const m=materials.get(id);if(!owns(m,token,now))return null;const content=contentFor(id,value);converted.set(id,content);Object.assign(m,{conversionStatus:'ready',conversionErrorCode:null});return {...m}; },
     async setMaterialConversionState(id, expected, update) { const value = materials.get(id); if (!value || value.conversionStatus !== expected) return null; Object.assign(value, update, { updatedAt: new Date().toISOString() }); return value; },
     async storeConvertedContent(x) { converted.set(x.materialId, { ...x }); return converted.get(x.materialId); },
     async getConvertedContent(id) { return converted.get(id) || null; },

@@ -1,3 +1,4 @@
+const { contentFor, conflict } = require('../conversion-state');
 const crypto = require('node:crypto');
 const { listSubmittedResultsByCourse } = require('./submitted-results-query');
 const { mongoPage } = require('./management-query');
@@ -68,6 +69,15 @@ function createMongoRepositories(db) {
     async createMaterialAndFileReference(material) { await c('lectureMaterials').insertOne(material); return material; },
     async getMaterial(materialId) { return c('lectureMaterials').findOne({ id: materialId }); },
     async listMaterials(courseId) { return c('lectureMaterials').find({ courseId }).sort({ createdAt: -1 }).toArray(); },
+    async claimConversion(id, now, fields) {return after(await c('lectureMaterials').findOneAndUpdate({id,$or:[{conversionStatus:{$in:['notStarted','failed']}},{conversionStatus:'processing',processingLeaseUntil:{$type:'string',$lte:new Date(now).toISOString()}}]},{$set:fields},{returnDocument:'after'}));},
+    async failConversion(id, token, now, code) {return after(await c('lectureMaterials').findOneAndUpdate({id,conversionStatus:'processing',processingAttemptId:token,processingLeaseUntil:{$gt:new Date(now).toISOString()}},{$set:{conversionStatus:'failed',conversionErrorCode:code}},{returnDocument:'after'}));},
+    async publishConversion(id, token, now, value) {
+      const content=contentFor(id,value);const client=db._studyAssistantClient;if(!client)throw Error('Mongo conversion requires a transaction-capable client.');
+      const session=client.startSession();let output=null;
+      try {await session.withTransaction(async()=>{output=null;const m=after(await c('lectureMaterials').findOneAndUpdate({id,conversionStatus:'processing',processingAttemptId:token,processingLeaseUntil:{$gt:new Date(Math.max(now,Date.now())).toISOString()}},{$set:{conversionStatus:'ready',conversionErrorCode:null}},{session,returnDocument:'after'}));if(!m)throw conflict();await c('convertedContents').replaceOne({materialId:id},content,{upsert:true,session});output=m;});return output;}
+      catch(e){const m=await c('lectureMaterials').findOne({id,conversionStatus:'ready',processingAttemptId:token});if(m&&await c('convertedContents').findOne({materialId:id}))return m;if(e.code==='CONVERSION_CONFLICT')return null;throw e;}
+      finally{await session.endSession();}
+    },
     async setMaterialConversionState(materialId, expectedState, update) { const result = await c('lectureMaterials').findOneAndUpdate({ id: materialId, conversionStatus: expectedState }, { $set: { ...update, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }); return after(result); },
     async storeConvertedContent(content) { await c('convertedContents').replaceOne({ materialId: content.materialId }, content, { upsert: true }); return content; },
     async getConvertedContent(materialId) { return c('convertedContents').findOne({ materialId }); },

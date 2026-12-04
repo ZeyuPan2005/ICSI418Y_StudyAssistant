@@ -1,0 +1,27 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { once } = require('node:events');
+const { createApp } = require('../server');
+const { createMemoryRepositories } = require('../database/memory-repositories');
+const { seedData } = require('../database/seed');
+const course='course-fall-2026';
+const result=id=>({materialId:id,language:'en',plainText:'Notes',sections:[{sectionId:'s1',title:'Lesson',text:'Notes'}],warnings:[],transcript:{text:'Original speech',segments:[{segmentId:'seg-1',startSeconds:0,endSeconds:1.25,text:'Original speech'}]}});
+async function login(base,email,password){const csrf=await fetch(base+'/api/auth/csrf');const token=(await csrf.json()).data.csrfToken;const cookie=csrf.headers.getSetCookie()[0].split(';')[0];const res=await fetch(base+'/api/auth/login',{method:'POST',headers:{Cookie:cookie,'X-CSRF-Token':token,'content-type':'application/json'},body:JSON.stringify({email,password})});assert.equal(res.status,200);return {Cookie:res.headers.getSetCookie()[0].split(';')[0],'X-CSRF-Token':(await res.json()).data.csrfToken};}
+async function setup(aiClient){const root=await fs.mkdtemp(path.join(os.tmpdir(),'study-retry-http-'));const repo=createMemoryRepositories(seedData());const server=createApp({repositories:repo,aiClient,materialStorageRoot:root}).listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+server.address().port;return {repo,base,async close(){await new Promise(resolve=>server.close(resolve));await fs.rm(root,{recursive:true,force:true});}};}
+async function upload(base,headers){const form=new FormData();form.append('file',new Blob([Buffer.from('audio fixture')],{type:'audio/wav'}),'lecture.wav');form.append('topicIds',JSON.stringify(['topic-intro']));const r=await fetch(base+'/api/courses/'+course+'/materials',{method:'POST',headers,body:form});assert.equal(r.status,201);return (await r.json()).data;}
+test('M5 HTTP failed conversion retries same stored material, rejects invalid output, publishes transcript atomically and replays ready',async()=>{
+  let calls=0;const fixture=await setup({async convertMaterial({materialId,bytes}){assert.equal(bytes.toString(),'audio fixture');calls++;if(calls===1)throw Object.assign(Error('private failure'),{code:'AI_BUSY',status:503});if(calls===2)return {data:{...result(materialId),materialId:'wrong'}};return {data:result(materialId)};}});
+  try{const student=await login(fixture.base,'student@example.test','student-pass'),teacher=await login(fixture.base,'teacher@example.test','teacher-pass');const m=await upload(fixture.base,student),url=fixture.base+'/api/courses/'+course+'/materials/'+m.materialId;const process=()=>fetch(url+'/process',{method:'POST',headers:student});assert.equal((await fetch(url+'/process',{method:'POST',headers:{Cookie:student.Cookie}})).status,403);
+    const failed=await process();assert.equal(failed.status,503);assert.equal((await failed.json()).error.code,'AI_BUSY');const state=(await (await fetch(url,{headers:teacher})).json()).data;assert.equal(state.conversionStatus,'failed');assert.equal(state.canRetryConversion,true);assert.equal(state.conversionErrorCode,'AI_BUSY');assert.equal(state.convertedContent,undefined);assert.ok(!('processingAttemptId' in state));
+    assert.equal((await process()).status,502);assert.equal(await fixture.repo.getConvertedContent(m.materialId),null);const ready=await process();assert.equal(ready.status,200);const item=(await ready.json()).data;assert.equal(item.conversionStatus,'ready');assert.equal(item.canRetryConversion,false);assert.deepEqual(item.convertedContent.transcript,result(m.materialId).transcript);assert.ok(!('storageKey' in item));assert.ok(!('processingLeaseUntil' in item));assert.equal((await process()).status,200);assert.equal(calls,3);
+    const observed=(await (await fetch(url,{headers:teacher})).json()).data;assert.deepEqual(observed.convertedContent,item.convertedContent);assert.equal(await (await fetch(url+'/file',{headers:teacher})).text(),'audio fixture');assert.equal((await fetch(url.replace(course,'foreign'),{headers:teacher})).status,404);
+  }finally{await fixture.close();}
+});
+test('M5 HTTP concurrent conversion is rejected and revoked course access cannot publish late output',async()=>{
+  let release,entered;const started=new Promise(resolve=>{entered=resolve;}),wait=new Promise(resolve=>{release=resolve;});const fixture=await setup({async convertMaterial({materialId}){entered();await wait;return {data:result(materialId)};}});
+  try{const student=await login(fixture.base,'student@example.test','student-pass');const m=await upload(fixture.base,student),url=fixture.base+'/api/courses/'+course+'/materials/'+m.materialId+'/process';const first=fetch(url,{method:'POST',headers:student});await Promise.race([started,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('conversion did not start')),3000);timer.unref();})]);assert.equal((await fetch(url,{method:'POST',headers:student})).status,409);await fixture.repo.updateMembershipForManagement(course,'user-student-1','active','revoked');release();assert.equal((await first).status,404);assert.equal(await fixture.repo.getConvertedContent(m.materialId),null);assert.equal((await fixture.repo.getMaterial(m.materialId)).conversionStatus,'failed');
+  }finally{release();await fixture.close();}
+});

@@ -1,3 +1,4 @@
+const { claimFields, claimable, contentFor, failureCode, leaseMs, conflict } = require('./conversion-state');
 const express = require('express');
 const multer = require('multer');
 const { randomUUID } = require('node:crypto');
@@ -5,7 +6,7 @@ const { validateUpload } = require('./material-repository');
 const { validateQuizCandidates } = require('./quiz-validation');
 const mimeByFormat = { PDF: 'application/pdf', PPTX: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', MP3: 'audio/mpeg', WAV: 'audio/wav' };
 
-function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsForCourse = () => [], topicRepository = null, quizService = null }) {
+function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsForCourse = () => [], topicRepository = null, quizService = null, recheckCourse = async () => true }) {
   const router = express.Router({ mergeParams: true });
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: Number(process.env.MATERIAL_MAX_BYTES || 25 * 1024 * 1024), files: 1, fields: 2 } });
   function actor(req, res, next) { const principal = req.user || req.app.locals.principalResolver?.(req); if (!principal) return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' } }); if (!['Student','Teacher'].includes(principal.role)) return res.status(403).json({error:{code:'FORBIDDEN',message:'Learning access requires Student or Teacher.'}}); req.principal = principal; next(); }
@@ -17,7 +18,7 @@ function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsFo
     if (invalid.length) throw Object.assign(new Error('One or more selected Topics are unavailable in this Course.'), { code: 'INVALID_TOPIC_SELECTION', status: 422, details: { invalidTopicIds: invalid } });
     return topicIds;
   }
-  const safe = m => { const { filePath, storageKey, ...publicMaterial } = m; const materialId = m.materialId || m.id; return { ...publicMaterial, materialId, fileUrl: `/api/courses/${m.courseId}/materials/${materialId}/file` }; };
+  const safe = m => { const { filePath, storageKey, processingAttemptId, processingStartedAt, processingLeaseUntil, _id, convertedContent, ...publicMaterial } = m; if (m.conversionStatus === 'ready' && convertedContent) publicMaterial.convertedContent = contentFor(m.materialId || m.id, convertedContent); publicMaterial.canRetryConversion = claimable(m, Date.now()); const materialId = m.materialId || m.id; return { ...publicMaterial, materialId, fileUrl: `/api/courses/${m.courseId}/materials/${materialId}/file` }; };
   router.use(actor, courseAccess);
   router.get('/topics', async (req, res, next) => { try { const items = await availableTopics(req.params.courseId); res.json({ data: { items }, page: { nextCursor: null } }); } catch (e) { next(e); } });
   router.get('/', async (req, res, next) => { try { res.json({ data: { items: (await repository.list(req.params.courseId)).map(safe) }, page: { nextCursor: null } }); } catch (e) { next(e); } });
@@ -42,7 +43,23 @@ function createMaterialsRouter({ repository, aiClient, authorizeCourse, topicsFo
   } catch (e) { next(e); } });
   router.get('/:materialId', async (req, res, next) => { try { const m = await repository.get(req.params.materialId); if (!m || m.courseId !== req.params.courseId) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Material is unavailable.' } }); res.json({ data: safe(m) }); } catch (e) { next(e); } });
   router.get('/:materialId/file', async (req, res, next) => { try { const m = await repository.get(req.params.materialId); if (!m || m.courseId !== req.params.courseId) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Material is unavailable.' } }); res.set('Cache-Control','no-store').set('X-Content-Type-Options','nosniff').type(mimeByFormat[m.format] || 'application/octet-stream').send(await repository.readFile(m)); } catch (e) { next(e); } });
-  router.post('/:materialId/process', async (req, res, next) => { let m; let processingStarted = false; try { m = await repository.get(req.params.materialId); if (!m || m.courseId !== req.params.courseId) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Material is unavailable.' } }); const materialId = m.materialId || m.id; if (repository.setConversionState) { m = await repository.setConversionState(materialId, 'notStarted', { conversionStatus: 'processing' }); if (!m) return res.status(409).json({ error: { code: 'CONVERSION_CONFLICT', message: 'Material conversion is already running or no longer retryable.' } }); processingStarted = true; } else { m.conversionStatus = 'processing'; processingStarted = true; } const result = await aiClient.convertMaterial({ bytes: await repository.readFile(m), filename: m.filename, mimeType: mimeByFormat[m.format] || 'application/octet-stream', materialId }); if (repository.storeConvertedContent) m = await repository.storeConvertedContent({ materialId, ...result.data }); else { m.conversionStatus = 'ready'; m.convertedContent = result.data; } if (repository.setConversionState) { m = await repository.setConversionState(materialId, 'processing', { conversionStatus: 'ready' }); if (!m) return res.status(409).json({ error: { code: 'CONVERSION_CONFLICT', message: 'Material conversion state changed before completion.' } }); } res.json({ data: safe(m) }); } catch (e) { if (m && processingStarted && repository.setConversionState) await repository.setConversionState(m.materialId || m.id, 'processing', { conversionStatus: 'failed' }); else if (m && processingStarted) m.conversionStatus = 'failed'; next(e); } });
+  router.post('/:materialId/process', async (req, res, next) => {
+    let id, token;
+    try {
+      const original=await repository.get(req.params.materialId);
+      if(!original || original.courseId!==req.params.courseId)return res.status(404).json({error:{code:'NOT_FOUND',message:'Material is unavailable.'}});
+      if(original.conversionStatus==='ready' && original.convertedContent)return res.json({data:safe(original)});
+      id=original.materialId||original.id;const now=Date.now();const fields=claimFields(now,leaseMs());
+      const m=await repository.claimConversion(id,now,fields);if(!m)throw conflict();token=fields.processingAttemptId;
+      const result=await aiClient.convertMaterial({bytes:await repository.readFile(m),filename:m.filename,mimeType:mimeByFormat[m.format]||'application/octet-stream',materialId:id});
+      if(!await recheckCourse(req,req.params.courseId))throw Object.assign(new Error('Course is unavailable.'),{code:'NOT_FOUND',status:404});
+      const content=contentFor(id,result.data);const ready=await repository.publishConversion(id,token,Date.now(),content);if(!ready)throw conflict();
+      res.json({data:safe(ready)});
+    } catch(e) {
+      if(token) {try {await repository.failConversion(id,token,Date.now(),failureCode(e));}catch { /* Preserve original failure; lease permits later recovery. */ }}
+      next(e);
+    }
+  });
   return router;
 }
 module.exports = { createMaterialsRouter };

@@ -4,7 +4,7 @@ class AIServiceError extends Error {
   constructor(code, message, status = 502, requestId = null) { super(message); this.code = code; this.status = status; this.requestId = requestId; }
 }
 
-function createAIClient({ baseUrl = process.env.AI_INTERNAL_BASE_URL || 'http://127.0.0.1:8001', sharedKey = process.env.AI_INTERNAL_SERVICE_KEY, timeoutMs = Number(process.env.AI_INTERNAL_TIMEOUT_MS || 30000), fetchImpl = globalThis.fetch } = {}) {
+function createAIClient({ baseUrl = process.env.AI_INTERNAL_BASE_URL || 'http://127.0.0.1:8001', sharedKey = process.env.AI_INTERNAL_SERVICE_KEY, timeoutMs = Number(process.env.AI_INTERNAL_TIMEOUT_MS || 190000), fetchImpl = globalThis.fetch } = {}) {
   if (typeof fetchImpl !== 'function') throw new Error('Fetch is unavailable');
   async function request(path, options = {}) {
     const requestId = options.requestId || randomUUID();
@@ -18,7 +18,7 @@ function createAIClient({ baseUrl = process.env.AI_INTERNAL_BASE_URL || 'http://
       try { body = text ? JSON.parse(text) : null; } catch { throw new AIServiceError('AI_INVALID_RESPONSE', 'AI service returned invalid JSON.', 502, requestId); }
       if (!response.ok) {
         const code = body?.error?.code || 'AI_SERVICE_ERROR';
-        throw new AIServiceError(code, 'AI service request failed.', response.status >= 500 ? 503 : 422, requestId);
+        throw new AIServiceError(code, 'AI service request failed.', response.status === 504 ? 504 : response.status >= 500 ? 503 : response.status === 413 ? 413 : 422, requestId);
       }
       if (!body?.data || typeof body.data !== 'object') throw new AIServiceError('AI_INVALID_RESPONSE', 'AI service returned an invalid response.', 502, requestId);
       return { data: body.data, requestId: body.requestId || requestId };
@@ -33,9 +33,11 @@ function createAIClient({ baseUrl = process.env.AI_INTERNAL_BASE_URL || 'http://
       const form = new FormData();
       form.append('file', new Blob([bytes], { type: mimeType }), filename);
       form.append('metadata', JSON.stringify({ materialId, filename, mimeType }));
-      return request('/internal/v1/convert', { method: 'POST', body: form, requestId });
+      const result = await request('/internal/v1/convert', { method: 'POST', body: form, requestId });
+      if (result.data.materialId !== materialId) throw new AIServiceError('AI_INVALID_RESPONSE', 'AI service returned a mismatched material.', 502, result.requestId);
+      return result;
     },
-    generateQuiz: async ({ materialId, courseId, topicIds, content, requestId }) => request('/internal/v1/generate-quiz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ materialId, courseId, topicIds, questionCount: 10, content }), requestId }),
+    generateQuiz: async ({ materialId, courseId, topicIds, content, requestId }) => request('/internal/v1/generate-quiz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ materialId, courseId, topicIds, questionCount: 10, content: { language:content.language, plainText:content.plainText, sections:content.sections, warnings:content.warnings || [] } }), requestId }),
     generatePracticeQuiz: async ({ materialId, courseId, topicIds, content, missedQuestions, excludedQuestions, requestId }) => {
       // Explicit projection: never send principal, result identity, grades or answers.
       const payload = { kind: 'practice', materialId, courseId, topicIds, questionCount: 10,
