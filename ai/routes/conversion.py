@@ -3,11 +3,15 @@ import os
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
 from fastapi.responses import JSONResponse
 try:
-    from ai.services.conversion_service import convertMaterial
+    from ai.services.conversion_service import convertMaterial, file_limit
+    from ai.services.conversion_worker import ConversionBusy, ConversionTimeout
+    from ai.processors.media_processor import MediaTimeout, MediaUnavailable
     from ai.services.quiz_service import generateQuiz
     from ai.services.practice_request import PracticeRequestError
 except ModuleNotFoundError:
-    from services.conversion_service import convertMaterial
+    from services.conversion_service import convertMaterial, file_limit
+    from services.conversion_worker import ConversionBusy, ConversionTimeout
+    from processors.media_processor import MediaTimeout, MediaUnavailable
     from services.quiz_service import generateQuiz
     from services.practice_request import PracticeRequestError
 import logging
@@ -15,7 +19,7 @@ import uuid
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/internal/v1")
-MAX_FILE_BYTES = int(os.getenv("AI_MAX_FILE_BYTES", str(25 * 1024 * 1024)))
+
 
 @router.post("/convert")
 async def convert(
@@ -32,6 +36,8 @@ async def convert(
             detail= "invalid metadata"
         )
 
+    if not isinstance(metadata_data, dict):
+        raise HTTPException(status_code=400, detail="Invalid metadata")
     materialID = metadata_data.get("materialId")
     if not isinstance(materialID, str) or not materialID.strip():
         raise HTTPException(
@@ -43,7 +49,7 @@ async def convert(
     total = 0
     while chunk := await file.read(1024 * 1024):
         total += len(chunk)
-        if total > MAX_FILE_BYTES:
+        if total > file_limit():
             raise HTTPException(status_code=413, detail="File exceeds the maximum supported size.")
         chunks.append(chunk)
     fileBytes = b"".join(chunks)
@@ -67,13 +73,19 @@ async def convert(
             },
             "requestId": request_id
         }
+    except ConversionBusy:
+        return JSONResponse(status_code=503, content={'error': {'code': 'AI_BUSY', 'message': 'Conversion worker is busy.'}, 'requestId': request_id})
+    except (ConversionTimeout, MediaTimeout):
+        return JSONResponse(status_code=504, content={'error': {'code': 'AI_SERVICE_TIMEOUT', 'message': 'Conversion timed out.'}, 'requestId': request_id})
+    except MediaUnavailable:
+        return JSONResponse(status_code=503, content={'error': {'code': 'AI_PROVIDER_UNAVAILABLE', 'message': 'Media processing is unavailable.'}, 'requestId': request_id})
     except ValueError as error:
         raise HTTPException(
             status_code=422,
             detail="Material content could not be converted."
         )
     except Exception:
-        logger.exception("Material conversion failed")
+        logger.warning("Material conversion failed")
         raise HTTPException(
             status_code=500,
             detail="Material conversion is unavailable."
