@@ -74,6 +74,7 @@ export function createApiClient({ baseUrl = '', fetchImpl = fetch } = {}) {
     async uploadMaterial(courseId, file, topicIds, operationId) { const form = new FormData(); form.append('file', file); form.append('topicIds', JSON.stringify(topicIds)); return request(`/api/courses/${encodeURIComponent(courseId)}/materials`, { method: 'POST', body: form, formData: true, headers: { 'Upload-Operation-Id': operationId } }) },
     async processMaterial(courseId, materialId) { return request(`/api/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(materialId)}/process`, { method: 'POST', body: {} }) },
     async generateQuiz(courseId, materialId, operationId) { return request(`/api/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(materialId)}/quizzes`, { method: 'POST', body: {}, headers: { 'Generation-Operation-Id': operationId } }) },
+    async generatePractice(resultId, operationId) { return request(`/api/results/${encodeURIComponent(resultId)}/practice-quizzes`, { method: 'POST', body: {}, headers: { 'Generation-Operation-Id': operationId } }) },
     async quiz(quizId) { return request(`/api/quizzes/${encodeURIComponent(quizId)}`) },
     async quizzes() { return request('/api/me/quizzes') },
     async startAttempt(quizId) { return request(`/api/quizzes/${encodeURIComponent(quizId)}/attempts`, { method: 'POST', body: {} }) },
