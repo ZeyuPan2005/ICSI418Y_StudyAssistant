@@ -47,6 +47,16 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     const missedIds = value.missedQuestionIds || []; const missedTopics = missedIds.map(questionId => quiz?.questions?.find(question => question.id === questionId)?.topic || questionId); const hasTopics = missedIds.length > 0 && missedTopics.some((topic, index) => topic !== missedIds[index])
     return { ...value, id: value.resultId || value.id, student: value.studentId || state.user?.userId, course: value.courseId || quiz?.course, quiz: quiz ? { id: quiz.id, title: quiz.title, kind: quiz.kind || 'Lecture', course: quiz.course } : null, rows, missed: [...new Set(missedTopics)], missedLabel: hasTopics ? 'Missed topics' : 'Missed questions' }
   }
+  function teacherSummary(value) {
+    if (!value || typeof value.resultId !== 'string' || typeof value.studentName !== 'string' || typeof value.quizTitle !== 'string' || !['regular', 'practice'].includes(value.kind) || !Number.isInteger(value.total) || value.total < 1 || !Number.isInteger(value.score) || value.score < 0 || value.score > value.total || !Number.isFinite(value.percentage) || !Number.isFinite(Date.parse(value.submittedAt))) throw Error('Invalid result summary response.')
+    return { id: value.resultId, studentId: value.studentId, studentName: value.studentName, quizId: value.quizId, quizTitle: value.quizTitle, kind: value.kind, score: value.score, total: value.total, percentage: value.percentage, submittedAt: value.submittedAt }
+  }
+  function teacherQuestion(value) {
+    if (!value || typeof value.snapshotQuestionId !== 'string' || typeof value.prompt !== 'string' || !Array.isArray(value.options) || !Array.isArray(value.topicIds) || typeof value.correct !== 'boolean') throw Error('Invalid question response.')
+    const ids = value.options.map(option => option.optionId), selected = ids.indexOf(value.chosenOptionId), key = ids.indexOf(value.correctOptionId)
+    if (selected < 0 || key < 0 || new Set(ids).size !== ids.length || value.correct !== (selected === key)) throw Error('Invalid question answer response.')
+    return { id: value.snapshotQuestionId, prompt: value.prompt, options: value.options.map(option => option.text), selected, key, correct: value.correct, topic: value.topicIds.join(' · '), explanation: value.explanation }
+  }
   function topicView(value) { return { id: value.topicId || value.id, name: value.name || value.title || value.topicId || value.id } }
   function deadlineView(value) { return { ...value, id: value.deadlineId || value.id, course: value.courseId, date: value.dueDate } }
   function actor() { return state.user && { id: state.user.userId || state.user.id, name: state.user.displayName || state.user.name, role: state.user.role, email: state.user.email } }
@@ -109,6 +119,19 @@ export function createRealService(api = createApiClient({ baseUrl: import.meta.e
     drafts(courseId) { service.access(courseId, 'Student'); return [...state.quizzes.values()].filter(value => value.course === courseId && value.attempt.status === 'draft' && !value.resultId) },
     async answer(courseId, quizId, questionId, choice) { const epoch = identityEpoch; const quiz = service.quiz(courseId, quizId); const attempt = quiz.attempt; if (!attempt.id || attempt.status !== 'draft') throw Error('This attempt has already been submitted.'); const row = quiz.questions.find(value => value.id === questionId); if (!row || !Number.isInteger(choice) || !row.options[choice]) throw Error('Invalid answer selection.'); const answers = { ...attempt.answers, [questionId]: choice }; const answerIds = Object.fromEntries(Object.entries(answers).map(([key, value]) => [key, quiz.questions.find(rowValue => rowValue.id === key).optionIds[value]])); const response = await checked(epoch, () => api.saveDraft(attempt.id, attempt.revision, answerIds)); assertIdentity(epoch); const next = quizView(response.data.quiz); state.quizzes.set(quizId, next); notify() },
     async submit(courseId, quizId) { const epoch = identityEpoch; const quiz = service.quiz(courseId, quizId); const attempt = quiz.attempt; const answers = Object.fromEntries(Object.entries(attempt.answers).map(([key, value]) => [key, quiz.questions.find(row => row.id === key).optionIds[value]])); try { const response = await checked(epoch, () => api.submitAttempt(attempt.id, attempt.revision, answers)); assertIdentity(epoch); const next = { ...quiz, attempt: attemptView(response.attempt || { ...attempt, state: 'submitted', resultId: response.data.resultId }, quiz.questions), resultId: response.data.resultId }; const result = resultView(response.data, next); state.results.set(result.id, result); state.quizzes.set(quizId, next); notify(); return result.id } catch (error) { assertIdentity(epoch); if (error.details?.attempt) { const next = { ...quiz, attempt: attemptView(error.details.attempt, quiz.questions) }; state.quizzes.set(quizId, next); notify() } const mapped = new Error(error.message); mapped.missing = error.details?.unanswered || []; throw mapped } },
+    async teacherResults(courseId, query = {}) {
+      service.access(courseId, 'Teacher'); const epoch = identityEpoch
+      const response = await checked(epoch, () => api.teacherResults(courseId, query)); assertIdentity(epoch); service.access(courseId, 'Teacher')
+      if (!Array.isArray(response?.data?.items) || !(response.page?.nextCursor === null || typeof response.page?.nextCursor === 'string')) throw Error('Invalid result list response.')
+      return { items: response.data.items.map(teacherSummary), nextCursor: response.page.nextCursor }
+    },
+    async teacherResult(courseId, resultId) {
+      service.access(courseId, 'Teacher'); const epoch = identityEpoch
+      const response = await checked(epoch, () => api.teacherResult(courseId, resultId)); assertIdentity(epoch); service.access(courseId, 'Teacher')
+      const summary = teacherSummary(response?.data)
+      if (summary.id !== resultId || !Array.isArray(response.data.questions) || response.data.questions.length !== summary.total) throw Error('Invalid result detail response.')
+      return { ...summary, rows: response.data.questions.map(teacherQuestion) }
+    },
     results(courseId) { service.access(courseId); return [...state.results.values()].filter(value => value.course === courseId && (!state.user || value.student === state.user.userId)) },
     result(courseId, resultId) { service.access(courseId); const value = state.results.get(resultId); if (!value || value.course !== courseId) throw Error('This result is unavailable.'); return value },
     deadlines(courseId, management = false) { service.access(courseId, management ? 'Teacher' : undefined); return state.deadlines.get(courseId) || [] },

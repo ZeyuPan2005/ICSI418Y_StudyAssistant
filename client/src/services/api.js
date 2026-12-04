@@ -81,6 +81,8 @@ export function createApiClient({ baseUrl = '', fetchImpl = fetch } = {}) {
     async saveDraft(attemptId, expectedRevision, answers) { return request(`/api/attempts/${encodeURIComponent(attemptId)}`, { method: 'PATCH', body: { expectedRevision, answers } }) },
     async submitAttempt(attemptId, expectedRevision, answers) { return request(`/api/attempts/${encodeURIComponent(attemptId)}/submit`, { method: 'POST', body: { expectedRevision, answers } }) },
     async result(resultId) { return request(`/api/results/${encodeURIComponent(resultId)}`) },
+    async teacherResults(courseId, { cursor, limit, studentId, kind } = {}) { const query = new URLSearchParams(); for (const [key, value] of Object.entries({ cursor, limit, studentId, kind })) if (value !== undefined && value !== null) query.set(key, value); const suffix = query.toString(); return request(`/api/courses/${encodeURIComponent(courseId)}/results${suffix ? '?' + suffix : ''}`) },
+    async teacherResult(courseId, resultId) { return request(`/api/courses/${encodeURIComponent(courseId)}/results/${encodeURIComponent(resultId)}`) },
     async deadlines(courseId) { return request(`/api/courses/${encodeURIComponent(courseId)}/deadlines`) },
     async createDeadline(courseId, fields) { return request(`/api/courses/${encodeURIComponent(courseId)}/deadlines`, { method: 'POST', body: fields }) },
     async updateDeadline(courseId, deadlineId, fields) { return request(`/api/courses/${encodeURIComponent(courseId)}/deadlines/${encodeURIComponent(deadlineId)}`, { method: 'PATCH', body: fields }) },
